@@ -2,9 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import Animated, { FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { Text } from '@/components/text';
 
+import { PressScale } from '@/components/press';
+import { HeartButton } from '@/components/heart-button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
@@ -19,6 +22,7 @@ import {
 import { formatLocation, formatPrice } from '@/lib/format';
 import { imageUrl } from '@/lib/supabase';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
+import { haptic } from '@/lib/haptics';
 import { translate } from '@/lib/i18n';
 
 export default function SavedScreen() {
@@ -30,7 +34,8 @@ export default function SavedScreen() {
 
 function SignedInSaved({ userId }: { userId: string }) {
   const router = useRouter();
-  const { data, isPending, isError, error, refetch } = useSavedListings(userId);
+  const reduced = useReducedMotion();
+  const { data, isPending, isError, error, refetch, isRefetching } = useSavedListings(userId);
   const toggle = useToggleFavorite(userId);
 
   const [selecting, setSelecting] = useState(false);
@@ -79,26 +84,32 @@ function SignedInSaved({ userId }: { userId: string }) {
         {/* A filled pill, not a text link: comparing is the reason to save
             more than one place, and nobody found it as a link. */}
         {comparable.length >= COMPARE_MIN && (
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             onPress={selecting ? stopSelecting : () => setSelecting(true)}
-            style={({ pressed }) => [
-              styles.comparePill,
-              selecting && styles.comparePillQuiet,
-              pressed && { opacity: 0.8 },
-            ]}
+            style={[styles.comparePill, selecting && styles.comparePillQuiet]}
           >
             {!selecting && <Ionicons name="git-compare-outline" size={16} color={colors.white} />}
             <Text style={[styles.compareText, selecting && styles.compareTextQuiet]}>
               {selecting ? 'Cancel' : 'Compare'}
             </Text>
-          </Pressable>
+          </PressScale>
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.list}>
+      <Animated.ScrollView
+        contentContainerStyle={styles.list}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+        }
+      >
         {data.map((saved, i) => (
-          <View key={saved.listing_id}>
+          // Removing one closes the gap, so it is clear which one went.
+          <Animated.View
+            key={saved.listing_id}
+            exiting={reduced ? undefined : FadeOut.duration(140)}
+            layout={reduced ? undefined : LinearTransition.duration(200)}
+          >
           {i > 0 && <View style={styles.rule} />}
           <SavedRow
             saved={saved}
@@ -106,16 +117,19 @@ function SignedInSaved({ userId }: { userId: string }) {
             selected={selected.includes(saved.listing_id)}
             onPress={() => {
               if (selecting) {
-                if (saved.listings) toggleSelected(saved.listing_id);
+                if (saved.listings) {
+                  haptic('select');
+                  toggleSelected(saved.listing_id);
+                }
               } else if (saved.listings) {
                 router.push(`/listing/${saved.listing_id}`);
               }
             }}
             onRemove={() => toggle.mutate({ listingId: saved.listing_id, save: false })}
           />
-          </View>
+          </Animated.View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {selecting && (
         <View style={styles.footer}>
@@ -212,14 +226,7 @@ function SavedRow({
           color={listing ? colors.softBlack : colors.border}
         />
       ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Remove from saved"
-          hitSlop={8}
-          onPress={onRemove}
-        >
-          <Ionicons name="heart" size={22} color={colors.softBlack} />
-        </Pressable>
+        <HeartButton saved onToggle={onRemove} />
       )}
     </Pressable>
   );
@@ -240,7 +247,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
     borderRadius: radius.pill,
     backgroundColor: colors.softBlack,
   },
@@ -265,9 +272,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   thumb: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.md,
+    width: 112,
+    height: 100,
+    borderRadius: radius.lg,
     backgroundColor: colors.lightGray,
   },
   thumbFaded: { opacity: 0.5 },

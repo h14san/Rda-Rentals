@@ -66,7 +66,10 @@ export function ListingTermsFields({
   terms,
   onChange,
   errors,
+  part,
 }: {
+  /** One question of the guided flow. Omitted, everything shows. */
+  part?: 'size' | 'lease' | 'amenities';
   terms: ListingTerms;
   onChange: (next: ListingTerms) => void;
   errors: Record<string, string>;
@@ -89,8 +92,11 @@ export function ListingTermsFields({
     });
   }
 
+  const show = (p: NonNullable<typeof part>) => !part || part === p;
+
   return (
     <View style={styles.section}>
+      {!part && (
       <View style={styles.field}>
         <Text style={styles.fieldLabel}>Bathrooms</Text>
         <View style={styles.chipWrap}>
@@ -104,7 +110,9 @@ export function ListingTermsFields({
           ))}
         </View>
       </View>
+      )}
 
+      {show('size') && (
       <TextField
         label="Size (m²)"
         value={terms.size_sqm === null ? '' : String(terms.size_sqm)}
@@ -113,7 +121,10 @@ export function ListingTermsFields({
         placeholder="Optional"
         keyboardType="number-pad"
       />
+      )}
 
+      {show('lease') && (
+      <>
       <TextField
         label="Deposit (RWF)"
         value={terms.deposit_rwf === null ? '' : String(terms.deposit_rwf)}
@@ -162,8 +173,12 @@ export function ListingTermsFields({
         </View>
       </View>
 
+      </>
+      )}
+
+      {show('amenities') && (
       <View style={styles.field}>
-        <Text style={styles.fieldLabel}>Amenities</Text>
+        {!part && <Text style={styles.fieldLabel}>Amenities</Text>}
         <View style={styles.chipWrap}>
           {AMENITIES.map((a) => (
             <Chip
@@ -174,10 +189,11 @@ export function ListingTermsFields({
             />
           ))}
         </View>
-        <Text style={styles.help}>
+        {!part && <Text style={styles.help}>
           Only tick what the place really has. Renters filter on these.
-        </Text>
+        </Text>}
       </View>
+      )}
     </View>
   );
 }

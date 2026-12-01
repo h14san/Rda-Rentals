@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { Redirect, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentType } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,6 +12,14 @@ import {
 } from 'react-native';
 import { Text } from '@/components/text';
 import { Alert } from '@/lib/alert';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionSheet } from '@/components/action-sheet';
@@ -29,9 +37,14 @@ import {
   type SortOrder,
 } from '@/features/listings/queries';
 import { isEmptyResult, useSmartSearch } from '@/features/listings/smart-search';
-import { activeFilterCount, filterSummary } from '@/features/listings/types';
+import { activeFilterCount, filterSummary, type ListingWithImages } from '@/features/listings/types';
+import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { colors, fontFamily, radius, shadow, spacing, type } from '@/theme';
+import { colors, fontFamily, radius, spacing, type } from '@/theme';
+
+const AnimatedFlashList = Animated.createAnimatedComponent(
+  FlashList as ComponentType<FlashListProps<ListingWithImages>>,
+);
 
 const SORT_OPTIONS: SortOrder[] = ['newest', 'price_asc', 'price_desc', 'confirmed'];
 
@@ -73,6 +86,40 @@ function FeedScreen() {
   const [searchText, setSearchText] = useState('');
   const [layout, setLayout] = useState<Layout>('grid');
   const [sortOpen, setSortOpen] = useState(false);
+  // The search stays; the row under it slides away as the list is read and
+  // comes back on the first pull the other way. Transforms only, on the UI
+  // thread, so it cannot stutter behind a busy list.
+  const [barHeight, setBarHeight] = useState(0);
+  const [lowerHeight, setLowerHeight] = useState(0);
+  const scrollY = useSharedValue(0);
+  const tucked = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    const y = Math.max(0, e.contentOffset.y);
+    // The bounce at the end of the list is not someone scrolling back up.
+    const end = e.contentSize.height - e.layoutMeasurement.height;
+    if (y <= end || y < lowerHeight) {
+      tucked.set(Math.min(Math.max(tucked.get() + y - scrollY.get(), 0), Math.min(lowerHeight, y)));
+    }
+    scrollY.set(y);
+  });
+  const lowerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -tucked.get() }],
+    opacity: interpolate(tucked.get(), [0, lowerHeight * 0.8 || 1], [1, 0], Extrapolation.CLAMP),
+  }));
+  const searchStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(tucked.get(), [0, lowerHeight || 1], [1, 0.95], Extrapolation.CLAMP) },
+    ],
+  }));
+  const ruleStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -tucked.get() }],
+    opacity: interpolate(scrollY.get(), [0, 12], [0, 1], Extrapolation.CLAMP),
+  }));
+  /** A new list starts at its top, so the header must be showing. */
+  const showHeader = () => {
+    scrollY.set(0);
+    tucked.set(withTiming(0, { duration: 150 }));
+  };
   const t = useT();
   const smartSearch = useSmartSearch();
   const { session } = useAuth();
@@ -94,6 +141,8 @@ function FeedScreen() {
           );
           return;
         }
+        haptic('success');
+        showHeader();
         setFilters(result.filters);
         setInterpretation(result.interpretation || null);
       },
@@ -103,6 +152,7 @@ function FeedScreen() {
 
   function clearSearch() {
     setSearchText('');
+    showHeader();
     resetFilters();
   }
 
@@ -121,14 +171,17 @@ function FeedScreen() {
   const listings = useMemo(() => data?.pages.flatMap((p) => p.rows) ?? [], [data]);
   const total = data?.pages[0]?.total ?? 0;
   const filterCount = activeFilterCount(filters);
+  // Only the list slides under the header; everything else sits below it.
+  const scrolls = !isPending && !isError && listings.length > 0 && layout !== 'map';
   // Read back off the Filters object the query ran with, so what is shown is
   // what was searched, whichever path set it.
   const chips = filterSummary(filters);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}>
-        <View style={styles.searchLine}>
+      <View style={styles.body}>
+      <View style={styles.bar} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
+        <Animated.View style={[styles.searchLine, searchStyle]}>
           {/* One raised pill, the way a search bar reads on every phone. The
               text in it is the quick way to filter: type what you want and the
               filters are set for you. */}
@@ -138,7 +191,7 @@ function FeedScreen() {
               style={styles.searchInput}
               value={searchText}
               onChangeText={setSearchText}
-              placeholder={t('Try: cheap studio near Kimironko')}
+              placeholder={t('Try: studio in Kimironko')}
               placeholderTextColor={colors.muted}
               returnKeyType="search"
               onSubmitEditing={runSmartSearch}
@@ -178,8 +231,13 @@ function FeedScreen() {
               </View>
             )}
           </Pressable>
-        </View>
+        </Animated.View>
+      </View>
 
+      <Animated.View
+        style={[styles.lower, { top: barHeight }, lowerStyle]}
+        onLayout={(e) => setLowerHeight(e.nativeEvent.layout.height)}
+      >
         {!!interpretation && (
           <Text style={styles.interpretation} numberOfLines={2}>
             {interpretation}
@@ -260,7 +318,11 @@ function FeedScreen() {
                     accessibilityRole="tab"
                     accessibilityLabel={option.label}
                     accessibilityState={{ selected: layout === option.key }}
-                    onPress={() => setLayout(option.key)}
+                    onPress={() => {
+                      haptic('select');
+                      showHeader();
+                      setLayout(option.key);
+                    }}
                     style={[styles.segment, layout === option.key && styles.segmentOn]}
                   >
                     <Ionicons
@@ -274,13 +336,18 @@ function FeedScreen() {
             </View>
           </View>
         )}
-      </View>
+      </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.headerRule, { top: barHeight + lowerHeight }, ruleStyle]}
+      />
 
+      <View style={[styles.fill, !scrolls && { paddingTop: barHeight + lowerHeight }]}>
       {isPending ? (
-        <View style={styles.listPadding}>
-          <ListingCardSkeleton />
-          <ListingCardSkeleton />
-          <ListingCardSkeleton />
+        <View style={layout === 'large' ? styles.listPadding : styles.skeletonGrid}>
+          {[0, 1, 2, 3].map((i) => (
+            <ListingCardSkeleton key={i} compact={layout !== 'large'} />
+          ))}
         </View>
       ) : isError ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -302,7 +369,11 @@ function FeedScreen() {
           onOpen={(id) => router.push(`/listing/${id}`)}
         />
       ) : (
-        <FlashList
+        <AnimatedFlashList
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          progressViewOffset={barHeight + lowerHeight}
+          showsVerticalScrollIndicator={false}
           // Remounted when the column count changes; a list cannot re-flow
           // between one and two columns in place.
           key={layout}
@@ -322,7 +393,10 @@ function FeedScreen() {
               }
             />
           )}
-          contentContainerStyle={layout === 'grid' ? styles.gridContent : styles.listContent}
+          contentContainerStyle={{
+            ...(layout === 'grid' ? styles.gridContent : styles.listContent),
+            paddingTop: barHeight + lowerHeight + spacing.sm,
+          }}
           onRefresh={() => void refetch()}
           refreshing={isRefetching}
           onEndReachedThreshold={0.5}
@@ -336,6 +410,8 @@ function FeedScreen() {
           }
         />
       )}
+      </View>
+      </View>
 
       {/* A list to choose from, not a button that cycles: the order someone
           wants should be one deliberate tap away, not up to three blind ones. */}
@@ -346,7 +422,10 @@ function FeedScreen() {
         actions={SORT_OPTIONS.map((option) => ({
           label: SORT_LABELS[option],
           selected: sort === option,
-          onPress: () => setSort(option),
+          onPress: () => {
+            showHeader();
+            setSort(option);
+          },
         }))}
       />
     </SafeAreaView>
@@ -355,13 +434,37 @@ function FeedScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
-  header: {
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm + 4,
-    gap: spacing.sm + 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+  body: { flex: 1, overflow: 'hidden' },
+  fill: { flex: 1 },
+  // Above the row that slides up behind it.
+  bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 3,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.white,
   },
+  lower: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    paddingTop: 4,
+    paddingBottom: 12,
+    gap: 12,
+    backgroundColor: colors.white,
+  },
+  headerRule: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 2,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+  },
+  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', padding: 10 },
   searchLine: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -376,10 +479,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     height: 54,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadow,
+    backgroundColor: colors.lightGray,
   },
   searchInput: { flex: 1, ...type.body, paddingVertical: 0 },
   filterButton: {

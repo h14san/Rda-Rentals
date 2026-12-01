@@ -2,9 +2,9 @@
 /**
  * Prints a sign-in code for a tester without sending any email.
  *
- * Exists because the project's SMTP sender is Resend's onboarding@resend.dev,
- * which only delivers to the Resend account owner — every other address gets
- * "Error sending confirmation email". Until a real sender is configured, this
+ * Written when the sender was Resend's test address, which only delivered to
+ * its owner. Mail goes through Brevo now, so this is only for testers with no
+ * inbox to read. It
  * creates the user (pre-confirmed) and asks Auth to generate the code it would
  * have emailed. The tester types it into the normal verify screen, so the app's
  * auth flow is exercised unchanged.

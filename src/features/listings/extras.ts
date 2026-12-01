@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { filtersSchema, type Filters, type ProfileRow } from '@/features/listings/types';
 import { messageFromFunctionError } from '@/lib/edge-functions';
+import { clearDraft } from '@/features/listings/post-draft';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -247,6 +248,9 @@ export function useDeleteAccount() {
           await messageFromFunctionError(error, 'Could not delete your account.'),
         );
       }
+      // A listing being written is on this phone, where the server cannot reach.
+      const { data } = await supabase.auth.getSession();
+      if (data.session) await clearDraft(data.session.user.id);
       // The account no longer exists; drop the local session without asking
       // the server to revoke a token it has already forgotten.
       await supabase.auth.signOut({ scope: 'local' });

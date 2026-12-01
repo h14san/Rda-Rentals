@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { useT } from '@/lib/i18n';
@@ -88,16 +90,31 @@ export function ErrorState({
   );
 }
 
-/** Grey blocks matching the ListingCard silhouette, shown while the feed loads. */
-export function ListingCardSkeleton() {
+/**
+ * Grey blocks in the shape of what is coming, breathing slowly. On a slow
+ * connection this is on screen for seconds, and a still grey page looks stuck.
+ */
+export function ListingCardSkeleton({ compact }: { compact?: boolean }) {
+  const reduced = useReducedMotion();
   return (
-    <View style={styles.skeletonCard}>
-      <View style={styles.skeletonImage} />
+    <Animated.View
+      style={[
+        compact ? styles.skeletonCompact : styles.skeletonCard,
+        !reduced && {
+          animationName: { from: { opacity: 1 }, to: { opacity: 0.45 } },
+          animationDuration: '900ms',
+          animationIterationCount: 'infinite',
+          animationDirection: 'alternate',
+          animationTimingFunction: 'ease-in-out',
+        },
+      ]}
+    >
+      <View style={[styles.skeletonImage, compact && styles.skeletonImageCompact]} />
       <View style={styles.skeletonBody}>
         <View style={[styles.skeletonLine, { width: '55%' }]} />
         <View style={[styles.skeletonLine, { width: '35%' }]} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -134,6 +151,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.lightGray,
   },
+  skeletonCompact: { width: '50%', paddingHorizontal: 6, marginBottom: spacing.lg, gap: spacing.sm },
+  skeletonImageCompact: { aspectRatio: 0.95 },
   skeletonBody: { gap: spacing.xs },
   skeletonLine: {
     height: 14,

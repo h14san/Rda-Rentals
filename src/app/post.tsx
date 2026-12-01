@@ -1,677 +1,947 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  BackHandler,
+  Image as NativeImage,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
-import { Text } from '@/components/text';
-import { Alert } from '@/lib/alert';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import Animated, {
+  FadeInLeft,
+  FadeInRight,
+  useAnimatedStyle,
+  useReducedMotion,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookingModeFields } from '@/components/booking-mode-fields';
-import { EmptyState } from '@/components/states';
-import { Button, Chip, SectionTitle, TextField } from '@/components/ui';
+import { PressScale } from '@/components/press';
+import { EmptyState, LoadingState } from '@/components/states';
+import { Stepper } from '@/components/stepper';
+import { Text } from '@/components/text';
+import { Button, Chip, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
+import { BOOKING_MODE_COPY } from '@/features/bookings/types';
 import {
-  EMPTY_TERMS,
   MAX_IMAGES,
   captureImage,
   createDraftListing,
+  nextImagePosition,
   pickImages,
   publishListing,
+  saveListingLocation,
   uploadListingImages,
-  type ListingTerms,
-  type PickedImage,
 } from '@/features/listings/create';
+import {
+  EMPTY_DRAFT,
+  POST_STEPS,
+  clearDraft,
+  firstProblem,
+  loadDraft,
+  priceOf,
+  problemWith,
+  saveDraft,
+  termsOf,
+  unsentImages,
+  type PostDraft,
+  type PostStep,
+} from '@/features/listings/post-draft';
 import { listingKeys } from '@/features/listings/queries';
+import { ListingTermsFields } from '@/features/listings/terms-fields';
+import { PROPERTY_TYPES, PROPERTY_TYPE_LABELS } from '@/features/listings/types';
 import { useMyRestriction } from '@/features/moderation/queries';
 import { useMyIdentity } from '@/features/verification/queries';
-import { ListingTermsFields, validateTerms } from '@/features/listings/terms-fields';
-import {
-  PROPERTY_TYPES,
-  PROPERTY_TYPE_LABELS,
-  listingFacts,
-  type PropertyType,
-} from '@/features/listings/types';
-import { formatPrice } from '@/lib/format';
+import { Alert } from '@/lib/alert';
+import { AMENITY_LABELS, knownAmenities } from '@/lib/amenities';
+import { formatLocation, formatPrice } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { translate, useT } from '@/lib/i18n';
 import { KIGALI_CENTER, KIGALI_DISTRICTS, sectorsFor } from '@/lib/locations';
-import { colors, fontFamily, fontSize, radius, spacing } from '@/theme';
-import { translate } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+import { colors, fontFamily, radius, spacing, type } from '@/theme';
 
-type Step = 'photos' | 'details' | 'terms' | 'location' | 'review';
-
-const STEP_ORDER: Step[] = ['photos', 'details', 'terms', 'location', 'review'];
-
-const STEP_TITLES: Record<Step, string> = {
-  photos: 'Add photos',
-  details: 'Describe the place',
-  // Its own step rather than more fields on Details: everything here is
-  // optional, and a landlord should be able to skip it with one tap.
-  terms: 'Rental terms',
-  location: 'Set the location',
-  review: 'Review and submit',
+const COPY: Record<PostStep, { title: string; help: string }> = {
+  type: { title: 'What kind of place is it?', help: 'Choose the closest one.' },
+  rooms: { title: 'How big is it?', help: 'Count only what this renter will have.' },
+  photos: {
+    title: 'Add your photos',
+    help: 'The first photo is the cover. Daylight works best.',
+  },
+  price: { title: 'What is the monthly rent?', help: 'In Rwandan francs, without the deposit.' },
+  lease: { title: 'What are the terms?', help: 'All optional. You can add them later.' },
+  amenities: {
+    title: 'What does it have?',
+    help: 'Only what is really there. Renters filter on these.',
+  },
+  area: {
+    title: 'Where is it?',
+    help: 'Renters see the sector. Only you see the address until a booking is confirmed.',
+  },
+  pin: {
+    title: 'Drop a pin',
+    help: 'Tap the map where the property is. Only you see this pin; tenants see a circle about a kilometre across around it.',
+  },
+  words: { title: 'Describe it', help: 'Write it the way you would tell a friend.' },
+  booking: { title: 'How should people book?', help: 'You can change this at any time.' },
+  review: {
+    title: 'Ready to send?',
+    help: 'Hano Homes checks every listing before it goes live, so tenants know it is real.',
+  },
 };
+
+const TYPE_ICONS = {
+  studio: 'square-outline',
+  apartment: 'business-outline',
+  shared: 'people-outline',
+  house: 'home-outline',
+} as const;
 
 export default function PostListingScreen() {
   const { session } = useAuth();
-  // Null for a render after sign-out: tabs stay mounted until AuthGate's
-  // redirect effect runs. See ProfileScreen.
-  if (!session) return null;
-  return <PostGate userId={session.user.id} />;
-}
-
-/**
- * A suspended account cannot post: the insert policy refuses it. Saying so
- * here beats letting someone fill in five steps and fail on the last one.
- */
-function PostGate({ userId }: { userId: string }) {
+  const userId = session?.user.id ?? '';
   const restriction = useMyRestriction(userId);
+  const router = useRouter();
+  const [saved, setSaved] = useState<PostDraft | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void loadDraft(userId).then((d) => active && setSaved(d ?? EMPTY_DRAFT));
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  if (!userId) return null;
+  // The database would refuse the insert; saying so here beats letting someone
+  // answer eleven questions and fail on the last one.
   if (restriction.data) {
     return (
       <EmptyState
+        icon="alert-circle-outline"
         title="Your account is suspended"
-        message={`${restriction.data.note} You cannot post new listings until this is lifted.`}
+        message="You cannot post a listing until this is lifted."
+        actionLabel="How to appeal"
+        onAction={() => router.push('/help/reporting')}
       />
     );
   }
-  return <SignedInPostListing userId={userId} />;
+  if (!saved) return <LoadingState />;
+  return <GuidedPost userId={userId} initial={saved} />;
 }
 
-function SignedInPostListing({ userId }: { userId: string }) {
+/** One question per screen. Every answer is saved on the phone as it is given. */
+function GuidedPost({ userId, initial }: { userId: string; initial: PostDraft }) {
   const router = useRouter();
+  const t = useT();
   const queryClient = useQueryClient();
-
-  const [step, setStep] = useState<Step>('photos');
-  // Submitting is allowed either way (Blueprint §26: draft freely, verify
-  // before public); this only decides whether to warn that review will wait.
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const identity = useMyIdentity(userId);
   const identityPending = identity.isSuccess && !identity.data.badge;
-  const [images, setImages] = useState<PickedImage[]>([]);
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [propertyType, setPropertyType] = useState<PropertyType | null>(null);
-  const [bedrooms, setBedrooms] = useState<number | null>(null);
-  const [furnished, setFurnished] = useState(false);
-  const [terms, setTerms] = useState<ListingTerms>(EMPTY_TERMS);
-  const [booking, setBooking] = useState({ instantBook: false, requestToBook: true });
-
-  const [district, setDistrict] = useState<string | null>(null);
-  const [sector, setSector] = useState<string | null>(null);
-  const [address, setAddress] = useState('');
-  const [pin, setPin] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [d, setD] = useState(initial);
+  const [forward, setForward] = useState(true);
+  const [problem, setProblem] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  // Going to a step from the review screen comes straight back to it.
+  const [fromReview, setFromReview] = useState(false);
+  // Sent or discarded: nothing may be written after the draft is cleared.
+  const finished = useRef(false);
 
-  const priceValue = Number.parseInt(price.replace(/[^\d]/g, ''), 10);
-  const stepIndex = STEP_ORDER.indexOf(step);
+  const step = d.step;
+  const index = POST_STEPS.indexOf(step);
+  const sending = progress !== null;
+  // A photo already on the server is managed from the listing's own page.
+  const isSent = (uri: string) => d.sent.includes(uri);
 
-  async function onAddFromLibrary() {
-    const picked = await pickImages(MAX_IMAGES - images.length);
-    if (picked.length === 0) return;
-    setImages((current) => [...current, ...picked].slice(0, MAX_IMAGES));
-  }
+  useEffect(() => {
+    if (!finished.current) void saveDraft(userId, d);
+  }, [userId, d]);
 
-  async function onAddFromCamera() {
-    const shot = await captureImage();
-    if (shot) setImages((current) => [...current, shot].slice(0, MAX_IMAGES));
-  }
-
-  function validateDetails(): boolean {
-    const next: Record<string, string> = {};
-    if (title.trim().length < 3) next.title = 'Give the listing a short title.';
-    if (!Number.isFinite(priceValue) || priceValue <= 0) {
-      next.price = 'Enter the monthly rent in RWF.';
+  // Picked photos live in the phone's cache, which the system may empty
+  // between visits. Drop what is gone now rather than fail on it at the end.
+  useEffect(() => {
+    let active = true;
+    for (const img of initial.images) {
+      if (initial.sent.includes(img.uri)) continue;
+      NativeImage.getSize(img.uri, () => {}, () => {
+        if (active) setD((c) => ({ ...c, images: c.images.filter((x) => x.uri !== img.uri) }));
+      });
     }
-    if (!propertyType) next.propertyType = 'Choose a property type.';
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    return () => {
+      active = false;
+    };
+  }, [initial]);
+
+  function set(patch: Partial<PostDraft>) {
+    setProblem(null);
+    setD((current) => ({ ...current, ...patch }));
   }
 
-  function goNext() {
-    if (step === 'photos') {
-      if (images.length === 0) {
-        // Inline, like every other validation error in this form. A modal for
-        // one missing field is heavier than the mistake.
-        setErrors({ photos: 'Add at least one photo before continuing.' });
-        return;
-      }
-      setErrors({});
-      setStep('details');
-    } else if (step === 'details') {
-      if (validateDetails()) setStep('terms');
-    } else if (step === 'terms') {
-      const next = validateTerms(terms);
-      setErrors(next);
-      if (Object.keys(next).length === 0) setStep('location');
-    } else if (step === 'location') {
-      setStep('review');
+  function goTo(next: PostStep) {
+    setForward(POST_STEPS.indexOf(next) > index);
+    set({ step: next });
+  }
+
+  function next() {
+    const found = problemWith(d, step);
+    if (found) return setProblem(found);
+    haptic('select');
+    if (fromReview) {
+      setFromReview(false);
+      goTo('review');
+    } else {
+      goTo(POST_STEPS[index + 1]);
     }
   }
 
-  function goBack() {
-    if (stepIndex > 0) setStep(STEP_ORDER[stepIndex - 1]);
+  function back() {
+    if (fromReview) {
+      setFromReview(false);
+      goTo('review');
+    } else if (index > 0) {
+      goTo(POST_STEPS[index - 1]);
+    }
+  }
+
+  // Android's back button goes to the previous question, not out of the flow.
+  const backRef = useRef(back);
+  useEffect(() => {
+    backRef.current = back;
+  });
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (sending) return true;
+      if (index === 0) return false;
+      backRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [index, sending]);
+
+  async function saveAndExit() {
+    if (await saveDraft(userId, d)) router.back();
+    else
+      Alert.alert('Not saved', 'Your phone could not save this draft. Leave anyway?', [
+        { text: 'Stay', style: 'cancel' },
+        { text: 'Leave', style: 'destructive', onPress: () => router.back() },
+      ]);
+  }
+
+  function startOver() {
+    Alert.alert('Start over?', 'Everything you have filled in is removed.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Start over',
+        style: 'destructive',
+        onPress: () => {
+          setForward(false);
+          setFromReview(false);
+          setProblem(null);
+          setD(EMPTY_DRAFT);
+        },
+      },
+    ]);
   }
 
   /**
    * Submit for review.
    *
    * The row is created as a draft first so uploads have a listing id to file
-   * under; it only moves to review once every image has landed. A failure part
-   * way through therefore leaves a draft the landlord can finish, never a
-   * listing in review with missing photos.
+   * under; it only moves to review once every image has landed. If something
+   * fails part way, the id is kept: trying again updates that row and uploads
+   * only the photos that did not arrive, instead of making a second listing.
    */
-  async function onPublish() {
-    setSubmitting(true);
-    setProgress('Creating listing…');
+  async function send() {
+    const missing = firstProblem(d);
+    if (missing) {
+      setFromReview(true);
+      goTo(missing);
+      return;
+    }
+    setProgress(t('Creating listing…'));
     try {
-      const draft = await createDraftListing({
-        ownerId: userId,
-        ...booking,
-        title: title.trim(),
-        description: description.trim() || null,
-        priceRwf: priceValue,
-        propertyType: propertyType!,
-        bedrooms,
-        furnished,
-        district,
-        sector,
-        address: address.trim() || null,
-        latitude: pin?.latitude ?? null,
-        longitude: pin?.longitude ?? null,
-        terms,
-      });
+      const fields = {
+        title: d.title.trim(),
+        description: d.description.trim() || null,
+        property_type: d.type!,
+        bedrooms: d.bedrooms,
+        furnished: d.furnished,
+        district: d.district,
+        sector: d.sector,
+        price_rwf: priceOf(d),
+        instant_book_enabled: d.instantBook,
+        request_to_book_enabled: d.requestToBook,
+        ...termsOf(d),
+      };
 
-      await uploadListingImages(userId, draft.id, images, (done, total) =>
-        setProgress(translate('Uploading photo {done} of {total}…', { done, total })),
+      let listingId = d.listingId;
+      let sent = d.sent;
+      if (listingId) {
+        const { data, error } = await supabase
+          .from('listings')
+          .update(fields)
+          .eq('id', listingId)
+          .eq('status', 'draft')
+          .select('id');
+        if (error) throw error;
+        // Deleted, or already sent from its own page: start a new one.
+        if (data.length === 0) {
+          listingId = null;
+          sent = [];
+        }
+        else
+          await saveListingLocation(listingId, {
+            address: d.address.trim() || null,
+            latitude: d.pin?.latitude ?? null,
+            longitude: d.pin?.longitude ?? null,
+          });
+      }
+      if (!listingId) {
+        const row = await createDraftListing({
+          ownerId: userId,
+          title: fields.title,
+          description: fields.description,
+          priceRwf: fields.price_rwf,
+          propertyType: fields.property_type,
+          bedrooms: d.bedrooms,
+          furnished: d.furnished,
+          district: d.district,
+          sector: d.sector,
+          address: d.address.trim() || null,
+          latitude: d.pin?.latitude ?? null,
+          longitude: d.pin?.longitude ?? null,
+          terms: termsOf(d),
+          instantBook: d.instantBook,
+          requestToBook: d.requestToBook,
+        });
+        listingId = row.id;
+      }
+      const id = listingId;
+      set({ listingId: id, sent });
+
+      const waiting = unsentImages({ images: d.images, sent });
+      await uploadListingImages(
+        userId,
+        id,
+        waiting,
+        (n) => {
+          const arrived = [...sent, ...waiting.slice(0, n).map((i) => i.uri)];
+          setD((c) => ({ ...c, sent: arrived }));
+          setProgress(
+            translate('Uploading photo {done} of {total}…', {
+              done: arrived.length,
+              total: d.images.length,
+            }),
+          );
+        },
+        await nextImagePosition(id),
       );
 
-      setProgress('Submitting for review…');
-      await publishListing(draft.id);
+      setProgress(t('Submitting for review…'));
+      await publishListing(id);
 
-      await queryClient.invalidateQueries({
-        queryKey: listingKeys.mine(userId),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['listings', 'feed'] });
-      await queryClient.invalidateQueries({ queryKey: ['verification'] });
-
+      finished.current = true;
+      await clearDraft(userId);
+      await queryClient.invalidateQueries({ queryKey: listingKeys.mine(userId) });
+      void queryClient.invalidateQueries({ queryKey: ['verification'] });
+      haptic('success');
       Alert.alert(
         'Submitted for review',
         identityPending
           ? 'Your listing goes live once Hano Homes has checked your ID and the property. Verify your ID from the hosting menu.'
           : 'Your listing goes live once Hano Homes has checked it. You can follow it in your listings.',
       );
-      router.replace(`/manage/${draft.id}`);
+      router.replace(`/manage/${id}`);
     } catch (e) {
       Alert.alert(
         'Could not submit',
         e instanceof Error ? e.message : 'Something went wrong. Please try again.',
       );
     } finally {
-      setSubmitting(false);
       setProgress(null);
     }
   }
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
     >
-      <View style={styles.progressRow}>
-        {STEP_ORDER.map((s, i) => (
-          <View
-            key={s}
-            style={[styles.progressBar, i <= stepIndex && styles.progressBarActive]}
-          />
-        ))}
-      </View>
+      <Stack.Screen
+        options={{
+          title: t('Step {n} of {total}', { n: index + 1, total: POST_STEPS.length }),
+          // Leaving by swipe mid-upload would strand it with nobody watching.
+          gestureEnabled: !sending,
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={12}
+              disabled={sending}
+              onPress={() => void saveAndExit()}
+            >
+              <Text style={styles.headerLink}>Save and exit</Text>
+            </Pressable>
+          ),
+        }}
+      />
+      <Progress value={(index + 1) / POST_STEPS.length} />
 
       <ScrollView
+        // A new question starts at its top, not where the last one was left.
+        key={step}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <SectionTitle>{STEP_TITLES[step]}</SectionTitle>
-
-        {step === 'photos' && (
-          <View style={styles.section}>
-            <Text style={styles.help}>
-              Add up to {MAX_IMAGES} photos. They are resized before upload, so this
-              works on a slow connection.
+        <Animated.View
+          entering={
+            reduced ? undefined : (forward ? FadeInRight : FadeInLeft).duration(180).withInitialValues({
+              opacity: 0,
+              transform: [{ translateX: forward ? 24 : -24 }],
+            })
+          }
+          style={styles.step}
+        >
+          <View style={styles.head}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {COPY[step].title}
             </Text>
+            <Text style={styles.help}>{COPY[step].help}</Text>
+          </View>
+          {renderStep()}
+          {!!problem && (
+            <Text accessibilityLiveRegion="assertive" style={styles.problem}>
+              {problem}
+            </Text>
+          )}
+          {!!progress && <Text style={styles.help}>{progress}</Text>}
+        </Animated.View>
+      </ScrollView>
 
-            <View style={styles.thumbGrid}>
-              {images.map((img, index) => (
-                <View key={`${img.uri}-${index}`} style={styles.thumbWrap}>
-                  <Image
-                    source={{ uri: img.uri }}
-                    style={styles.thumb}
-                    contentFit="cover"
-                  />
+      <View style={[styles.dock, { paddingBottom: insets.bottom + 12 }]}>
+        {index > 0 && (
+          <Button
+            label="Back"
+            variant="secondary"
+            style={styles.backButton}
+            disabled={sending}
+            onPress={back}
+          />
+        )}
+        <Button
+          label={step === 'review' ? 'Submit for review' : fromReview ? 'Done' : 'Continue'}
+          style={styles.fill}
+          loading={sending}
+          onPress={step === 'review' ? () => void send() : next}
+        />
+      </View>
+    </KeyboardAvoidingView>
+  );
+
+  function renderStep(): ReactNode {
+    switch (step) {
+      case 'type':
+        return (
+          <View style={styles.choices}>
+            {PROPERTY_TYPES.map((p) => (
+              <PressScale
+                key={p}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: d.type === p }}
+                onPress={() => {
+                  haptic('select');
+                  set({
+                    type: p,
+                    // A studio has no separate bedroom; anything else has one.
+                    bedrooms: p === 'studio' ? 0 : Math.max(1, d.bedrooms),
+                  });
+                }}
+                style={[styles.choice, d.type === p && styles.chosen]}
+              >
+                <Ionicons name={TYPE_ICONS[p]} size={28} color={colors.softBlack} />
+                <Text style={styles.strong}>{PROPERTY_TYPE_LABELS[p]}</Text>
+              </PressScale>
+            ))}
+          </View>
+        );
+
+      case 'rooms':
+        return (
+          <View style={styles.group}>
+            <View>
+              {d.type !== 'studio' && (
+                <Stepper
+                  label="Bedrooms"
+                  value={d.bedrooms}
+                  min={0}
+                  max={20}
+                  onChange={(bedrooms) => set({ bedrooms })}
+                />
+              )}
+              <Stepper
+                label="Bathrooms"
+                value={d.bathrooms}
+                min={1}
+                max={10}
+                onChange={(bathrooms) => set({ bathrooms })}
+              />
+            </View>
+            <View style={styles.wrap}>
+              <Chip
+                label="Furnished"
+                selected={d.furnished}
+                onPress={() => set({ furnished: !d.furnished })}
+              />
+            </View>
+            <ListingTermsFields
+              part="size"
+              terms={termsOf(d)}
+              onChange={(terms) => set({ size_sqm: terms.size_sqm })}
+              errors={{}}
+            />
+          </View>
+        );
+
+      case 'photos':
+        return (
+          <View style={styles.photos}>
+            {d.images.map((img, i) => (
+              <View key={img.uri} style={[styles.photo, i === 0 && styles.cover]}>
+                <Image
+                  source={{ uri: img.uri }}
+                  style={styles.photoImage}
+                  contentFit="cover"
+                  transition={120}
+                />
+                {i === 0 ? (
+                  <Text style={styles.coverLabel}>Cover</Text>
+                ) : d.sent.length > 0 ? null : (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Remove photo ${index + 1}`}
-                    style={styles.thumbRemove}
-                    onPress={() =>
-                      setImages((current) => current.filter((_, i) => i !== index))
-                    }
+                    accessibilityLabel={`Make photo ${i + 1} the cover`}
+                    style={styles.coverButton}
+                    hitSlop={6}
+                    onPress={() => {
+                      haptic('select');
+                      set({ images: [img, ...d.images.filter((x) => x.uri !== img.uri)] });
+                    }}
                   >
-                    <Ionicons name="close" size={14} color={colors.white} />
+                    <Text style={styles.coverButtonText}>Make cover</Text>
                   </Pressable>
-                  {index === 0 && (
-                    <View style={styles.coverBadge}>
-                      <Text style={styles.coverText}>Cover</Text>
-                    </View>
-                  )}
-                </View>
-              ))}
-            </View>
-
-            {!!errors.photos && <Text style={styles.error}>{errors.photos}</Text>}
-
-            {images.length < MAX_IMAGES && (
-              <View style={styles.row}>
+                )}
+                {!isSent(img.uri) && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove photo ${i + 1}`}
+                  hitSlop={8}
+                  style={styles.remove}
+                  onPress={() => set({ images: d.images.filter((x) => x.uri !== img.uri) })}
+                >
+                  <Ionicons name="close" size={18} color={colors.softBlack} />
+                </Pressable>
+                )}
+              </View>
+            ))}
+            {d.images.length < MAX_IMAGES && (
+              <View style={styles.photoButtons}>
                 <Button
                   label="Choose photos"
                   variant="secondary"
-                  style={styles.flex}
-                  onPress={() => void onAddFromLibrary()}
+                  style={styles.fill}
+                  onPress={() =>
+                    void pickImages(MAX_IMAGES - d.images.length).then(
+                      (picked) => picked.length > 0 && addImages(picked),
+                    )
+                  }
                 />
                 <Button
                   label="Camera"
                   variant="secondary"
-                  style={styles.flex}
-                  onPress={() => void onAddFromCamera()}
+                  style={styles.fill}
+                  onPress={() => void captureImage().then((shot) => shot && addImages([shot]))}
                 />
               </View>
             )}
           </View>
-        )}
+        );
 
-        {step === 'details' && (
-          <View style={styles.section}>
-            <TextField
-              label="Title"
-              value={title}
-              onChangeText={setTitle}
-              error={errors.title}
-              placeholder="Bright 2-bedroom near Kimironko market"
-              maxLength={120}
-            />
-
-            <TextField
-              label="Monthly rent (RWF)"
-              value={price}
-              onChangeText={(t) => setPrice(t.replace(/[^\d]/g, ''))}
-              error={errors.price}
-              hint={
-                Number.isFinite(priceValue) && priceValue > 0
-                  ? formatPrice(priceValue)
-                  : undefined
-              }
-              placeholder="150000"
+      case 'price':
+        return (
+          <View style={styles.money}>
+            <TextInput
+              accessibilityLabel={t('Monthly rent (RWF)')}
+              autoFocus
               keyboardType="number-pad"
+              value={priceOf(d) ? new Intl.NumberFormat('en-US').format(priceOf(d)) : ''}
+              onChangeText={(text) => set({ price: text.replace(/[^\d]/g, '').slice(0, 9) })}
+              placeholder="0"
+              placeholderTextColor={colors.gold}
+              style={styles.moneyInput}
+              maxFontSizeMultiplier={1.3}
             />
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Property type</Text>
-              <View style={styles.chipWrap}>
-                {PROPERTY_TYPES.map((type) => (
-                  <Chip
-                    key={type}
-                    label={PROPERTY_TYPE_LABELS[type]}
-                    selected={propertyType === type}
-                    onPress={() => setPropertyType(type)}
-                  />
-                ))}
-              </View>
-              {!!errors.propertyType && (
-                <Text style={styles.error}>{errors.propertyType}</Text>
-              )}
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Bedrooms</Text>
-              <View style={styles.chipWrap}>
-                {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <Chip
-                    key={n}
-                    label={n === 0 ? 'Studio' : String(n)}
-                    selected={bedrooms === n}
-                    onPress={() => setBedrooms(bedrooms === n ? null : n)}
-                  />
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Furnishing</Text>
-              <View style={styles.chipWrap}>
-                <Chip
-                  label="Furnished"
-                  selected={furnished}
-                  onPress={() => setFurnished(!furnished)}
-                />
-              </View>
-            </View>
-
-            <TextField
-              label="Description"
-              value={description}
-              onChangeText={setDescription}
-              error={errors.description}
-              placeholder="Water and electricity included, secure compound, 10 minutes from the bus stop…"
-              multiline
-              numberOfLines={5}
-              style={styles.textArea}
-            />
+            <Text style={styles.moneyUnit}>RWF</Text>
           </View>
-        )}
+        );
 
-        {step === 'terms' && (
-          <>
-            <ListingTermsFields terms={terms} onChange={setTerms} errors={errors} />
-            <BookingModeFields {...booking} onChange={setBooking} />
-          </>
-        )}
+      case 'lease':
+      case 'amenities':
+        return (
+          <ListingTermsFields
+            part={step}
+            terms={termsOf(d)}
+            onChange={({ deposit_rwf, min_rental_months, available_from, amenities }) =>
+              set({ deposit_rwf, min_rental_months, available_from, amenities })
+            }
+            errors={{}}
+          />
+        );
 
-        {step === 'location' && (
-          <View style={styles.section}>
-            <View style={styles.field}>
-              <Text style={styles.fieldLabel}>District</Text>
-              <View style={styles.chipWrap}>
-                {KIGALI_DISTRICTS.map((d) => (
-                  <Chip
-                    key={d}
-                    label={d}
-                    selected={district === d}
-                    onPress={() => {
-                      setDistrict(d);
-                      setSector(null);
-                    }}
-                  />
-                ))}
-              </View>
+      case 'area':
+        return (
+          <View style={styles.group}>
+            <View style={styles.wrap}>
+              {KIGALI_DISTRICTS.map((x) => (
+                <Chip
+                  key={x}
+                  label={x}
+                  selected={d.district === x}
+                  // A sector from the previous district would be nonsense.
+                  onPress={() => set({ district: x, sector: x === d.district ? d.sector : null })}
+                />
+              ))}
             </View>
-
-            {!!district && (
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Sector</Text>
-                <View style={styles.chipWrap}>
-                  {sectorsFor(district).map((s) => (
+            {!!d.district && (
+              <View style={styles.group}>
+                <Text style={styles.strong}>Sector</Text>
+                <View style={styles.wrap}>
+                  {sectorsFor(d.district).map((s) => (
                     <Chip
                       key={s}
                       label={s}
-                      selected={sector === s}
-                      onPress={() => setSector(sector === s ? null : s)}
+                      selected={d.sector === s}
+                      onPress={() => set({ sector: d.sector === s ? null : s })}
                     />
                   ))}
                 </View>
               </View>
             )}
-
             <TextField
               label="Address or landmark"
-              value={address}
-              onChangeText={setAddress}
+              value={d.address}
+              onChangeText={(address) => set({ address })}
               placeholder="Near Kimironko market, KG 11 Ave"
               hint="Private. Tenants see the sector and an approximate area only."
             />
-
-            {Platform.OS !== 'web' && (
-              <View style={styles.field}>
-                <Text style={styles.fieldLabel}>Drop a pin</Text>
-                <Text style={styles.help}>
-                  Tap the map where the property is. Only you see this pin;
-                  tenants see a circle about a kilometre across around it.
-                </Text>
-                <MapView
-                  provider={PROVIDER_GOOGLE}
-                  style={styles.pickerMap}
-                  initialRegion={KIGALI_CENTER}
-                  onPress={(e) => setPin(e.nativeEvent.coordinate)}
-                >
-                  {pin && <Marker coordinate={pin} />}
-                </MapView>
-              </View>
-            )}
           </View>
-        )}
+        );
 
-        {step === 'review' && (
-          <View style={styles.section}>
-            <View style={styles.reviewCard}>
-              {images[0] && (
-                <Image
-                  source={{ uri: images[0].uri }}
-                  style={styles.reviewImage}
-                  contentFit="cover"
-                />
-              )}
-              <View style={styles.reviewBody}>
-                <Text style={styles.reviewPrice}>
-                  {Number.isFinite(priceValue) ? formatPrice(priceValue) : '—'}
-                  <Text style={styles.reviewPerMonth}> / month</Text>
-                </Text>
-                <Text style={styles.reviewTitle}>{title}</Text>
-                <Text style={styles.reviewMeta}>
-                  {[
-                    [sector, district].filter(Boolean).join(', ') || 'Location not set',
-                    ...(propertyType
-                      ? listingFacts({
-                          property_type: propertyType,
-                          bedrooms,
-                          furnished,
-                        })
-                      : []),
-                  ].join(' · ')}
-                </Text>
-                <Text style={styles.reviewMeta}>
-                  {images.length} photo{images.length === 1 ? '' : 's'}
-                  {pin ? ' · Pin set' : ' · No pin'}
-                </Text>
-              </View>
-            </View>
+      case 'pin':
+        return (
+          <View style={styles.group}>
+            {Platform.OS !== 'web' && (
+              <MapView
+                provider={PROVIDER_GOOGLE}
+                style={styles.map}
+                initialRegion={
+                  d.pin ? { ...d.pin, latitudeDelta: 0.02, longitudeDelta: 0.02 } : KIGALI_CENTER
+                }
+                onPress={(e) => {
+                  haptic('settle');
+                  set({ pin: e.nativeEvent.coordinate });
+                }}
+              >
+                {d.pin && <Marker coordinate={d.pin} />}
+              </MapView>
+            )}
+            {d.pin && <Button label="Remove pin" variant="ghost" onPress={() => set({ pin: null })} />}
+          </View>
+        );
 
-            <Text style={styles.reviewMeta}>
-              Hano Homes checks every listing before it goes live, so
-              tenants know it is real.
-            </Text>
+      case 'words':
+        return (
+          <View style={styles.group}>
+            <TextField
+              label="Title"
+              value={d.title}
+              onChangeText={(title) => set({ title })}
+              placeholder="Bright 2-bedroom near Kimironko market"
+              maxLength={120}
+            />
+            <TextField
+              label="Description"
+              value={d.description}
+              onChangeText={(description) => set({ description })}
+              placeholder="Water and electricity included, secure compound, 10 minutes from the bus stop…"
+              multiline
+              style={styles.textArea}
+            />
+          </View>
+        );
+
+      case 'booking':
+        return (
+          <BookingModeFields
+            instantBook={d.instantBook}
+            requestToBook={d.requestToBook}
+            onChange={set}
+          />
+        );
+
+      case 'review':
+        return (
+          <View>
+            {d.images[0] && (
+              <Image
+                source={{ uri: d.images[0].uri }}
+                style={styles.reviewImage}
+                contentFit="cover"
+              />
+            )}
+            {reviewRows().map((r) => (
+              <Pressable
+                key={r.step}
+                accessibilityRole="button"
+                accessibilityLabel={`${t(r.label)}, ${r.value}`}
+                disabled={sending}
+                onPress={() => {
+                  setFromReview(true);
+                  goTo(r.step);
+                }}
+                style={({ pressed }) => [styles.reviewRow, pressed && styles.pressed]}
+              >
+                <View style={styles.fill}>
+                  <Text style={styles.strong}>{r.label}</Text>
+                  <Text style={styles.help} numberOfLines={2}>
+                    {r.value}
+                  </Text>
+                </View>
+                <Text style={styles.edit}>Edit</Text>
+              </Pressable>
+            ))}
             {identityPending && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/verify-identity')}
-                style={styles.identityNote}
+                style={styles.note}
               >
-                <Ionicons name="shield-outline" size={18} color={colors.charcoal} />
-                <Text style={styles.identityNoteText}>
-                  Your ID has not been checked yet, so this listing will wait for
-                  it. Verify your ID →
+                <Ionicons name="shield-outline" size={20} color={colors.softBlack} />
+                <Text style={styles.noteText}>
+                  Your ID has not been checked yet, so this listing will wait for it. Verify your ID
                 </Text>
               </Pressable>
             )}
-
-            {!!progress && <Text style={styles.progressText}>{progress}</Text>}
+            <Button label="Start over" variant="ghost" disabled={sending} onPress={startOver} />
           </View>
-        )}
-      </ScrollView>
+        );
+    }
+  }
 
-      <View style={styles.footer}>
-        {stepIndex > 0 && (
-          <Button
-            label="Back"
-            variant="ghost"
-            style={styles.flex}
-            onPress={goBack}
-            disabled={submitting}
-          />
-        )}
-        {step === 'review' ? (
-          <Button
-            label="Submit for review"
-            style={styles.flexTwo}
-            onPress={() => void onPublish()}
-            loading={submitting}
-          />
-        ) : (
-          <Button label="Continue" style={styles.flexTwo} onPress={goNext} />
-        )}
-      </View>
-    </KeyboardAvoidingView>
+  function addImages(added: PostDraft['images']) {
+    setProblem(null);
+    setD((c) => ({
+      ...c,
+      // Keyed by uri, so the same photo picked twice is one photo.
+      images: [...c.images, ...added.filter((a) => !c.images.some((x) => x.uri === a.uri))].slice(
+        0,
+        MAX_IMAGES,
+      ),
+    }));
+  }
+
+  function reviewRows(): { step: PostStep; label: string; value: string }[] {
+    const none = t('Not stated');
+    return [
+      { step: 'type', label: 'Property type', value: d.type ? t(PROPERTY_TYPE_LABELS[d.type]) : none },
+      {
+        step: 'rooms',
+        label: 'Rooms',
+        value: [
+          d.type === 'studio' ? null : t(d.bedrooms === 1 ? '{n} bed' : '{n} beds', { n: d.bedrooms }),
+          t(d.bathrooms === 1 ? '{n} bath' : '{n} baths', { n: d.bathrooms }),
+          t(d.furnished ? 'Furnished' : 'Unfurnished'),
+          d.size_sqm ? `${d.size_sqm} m²` : null,
+        ]
+          .filter(Boolean)
+          .join(', '),
+      },
+      { step: 'photos', label: 'Photos', value: t('{n} of 8', { n: d.images.length }) },
+      { step: 'price', label: 'Monthly rent', value: formatPrice(priceOf(d)) },
+      {
+        step: 'lease',
+        label: 'Terms',
+        value:
+          [
+            d.deposit_rwf !== null ? t('{price} deposit', { price: formatPrice(d.deposit_rwf) }) : null,
+            d.min_rental_months !== null ? t('{n} months minimum', { n: d.min_rental_months }) : null,
+          ]
+            .filter(Boolean)
+            .join(', ') || none,
+      },
+      {
+        step: 'amenities',
+        label: 'Amenities',
+        value: knownAmenities(d.amenities).map((a) => t(AMENITY_LABELS[a])).join(', ') || none,
+      },
+      { step: 'area', label: 'Location', value: formatLocation(d.sector, d.district) },
+      { step: 'pin', label: 'Pin on the map', value: t(d.pin ? 'Set. Only you see it.' : 'Not set') },
+      { step: 'words', label: 'Title and description', value: d.title.trim() || none },
+      {
+        step: 'booking',
+        label: 'How people book',
+        value: [
+          d.requestToBook ? t(BOOKING_MODE_COPY.request.label) : null,
+          d.instantBook ? t(BOOKING_MODE_COPY.instant.label) : null,
+        ]
+          .filter(Boolean)
+          .join(', '),
+      },
+    ];
+  }
+}
+
+/** One bar that fills; scaled rather than resized, so it costs no layout. */
+function Progress({ value }: { value: number }) {
+  const fill = useAnimatedStyle(() => ({
+    transform: [{ scaleX: withTiming(value, { duration: 220 }) }],
+  }));
+  return (
+    <View style={styles.track}>
+      <Animated.View style={[styles.trackFill, fill]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white },
-  progressRow: { flexDirection: 'row', gap: 4, padding: spacing.md },
-  progressBar: {
-    flex: 1,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.lightGray,
-  },
-  progressBarActive: { backgroundColor: colors.softBlack },
-
-  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
-  section: { gap: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  flex: { flex: 1 },
-  flexTwo: { flex: 2 },
-  field: { gap: spacing.sm },
-  fieldLabel: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.semibold,
-    color: colors.charcoal,
-  },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  help: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: colors.muted,
-    lineHeight: 20,
-  },
-  error: {
-    color: colors.danger,
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.xs,
-  },
-  /* Same sparkles affordance as the feed's smart search bar: one mark means
-     "the model did this" everywhere in the app. */
-
-  textArea: {
-    minHeight: 120,
-    paddingTop: spacing.md,
-    textAlignVertical: 'top',
-  },
-
-  thumbGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  thumbWrap: { position: 'relative' },
-  thumb: {
-    width: 96,
-    height: 96,
-    borderRadius: radius.md,
-    backgroundColor: colors.lightGray,
-  },
-  thumbRemove: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(17,24,39,0.75)',
+  screen: { flex: 1, backgroundColor: colors.white },
+  headerLink: { ...type.label, color: colors.softBlack, textDecorationLine: 'underline' },
+  track: { height: 4, backgroundColor: colors.border, overflow: 'hidden' },
+  trackFill: { flex: 1, backgroundColor: colors.softBlack, transformOrigin: 'left center' },
+  content: { padding: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  step: { gap: spacing.lg },
+  head: { gap: spacing.sm },
+  title: type.h1,
+  help: type.meta,
+  strong: type.bodyStrong,
+  problem: { ...type.meta, color: colors.danger, fontFamily: fontFamily.medium },
+  group: { gap: spacing.md },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  fill: { flex: 1 },
+  choices: { gap: 10 },
+  choice: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverBadge: {
-    position: 'absolute',
-    bottom: 4,
-    left: 4,
-    // Neutral, not gold. The accent is reserved for featured placement and the
-    // price rule; spending it on a build-time affordance dilutes both.
-    backgroundColor: 'rgba(17,24,39,0.8)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radius.pill,
-  },
-  coverText: {
-    fontSize: 10,
-    fontFamily: fontFamily.bold,
-    color: colors.softBlack,
-  },
-
-  pickerMap: { width: '100%', height: 240, borderRadius: radius.md },
-
-  reviewCard: {
+    gap: spacing.md,
+    minHeight: 72,
+    paddingHorizontal: 20,
     borderRadius: radius.lg,
+    borderWidth: 2,
+    borderColor: 'transparent',
     backgroundColor: colors.lightGray,
+  },
+  chosen: { borderColor: colors.softBlack, backgroundColor: colors.white },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  photo: {
+    width: '48.5%',
+    aspectRatio: 1.2,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.lightGray,
+  },
+  cover: { width: '100%', aspectRatio: 1.6 },
+  photoImage: { flex: 1 },
+  coverLabel: {
+    ...type.label,
+    position: 'absolute',
+    left: 10,
+    bottom: 10,
+    color: colors.softBlack,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 15,
     overflow: 'hidden',
   },
+  coverButton: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  coverButtonText: { ...type.caption, color: colors.softBlack },
+  remove: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  photoButtons: { flexDirection: 'row', gap: spacing.sm, width: '100%' },
+  money: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.softBlack,
+  },
+  moneyInput: { ...type.hero, flex: 1, minWidth: 0, lineHeight: undefined, paddingVertical: spacing.sm },
+  moneyUnit: { ...type.h2, color: colors.muted },
+  map: { width: '100%', height: 360, borderRadius: radius.lg },
+  textArea: { minHeight: 160, paddingTop: spacing.md, textAlignVertical: 'top' },
   reviewImage: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    height: 200,
+    borderRadius: 20,
+    marginBottom: spacing.sm,
     backgroundColor: colors.lightGray,
   },
-  reviewBody: { padding: spacing.md, gap: 2 },
-  reviewPrice: {
-    fontSize: fontSize.lg,
-    fontFamily: fontFamily.bold,
-    color: colors.softBlack,
+  reviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 68,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  reviewPerMonth: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.muted,
-  },
-  reviewTitle: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.md,
-    color: colors.charcoal,
-  },
-  identityNote: {
+  pressed: { backgroundColor: colors.lightGray },
+  edit: { ...type.label, color: colors.softBlack, textDecorationLine: 'underline' },
+  note: {
     flexDirection: 'row',
     gap: spacing.sm,
-    alignItems: 'flex-start',
-    backgroundColor: colors.lightGray,
+    padding: spacing.md,
+    marginVertical: spacing.md,
     borderRadius: radius.md,
-    padding: spacing.md,
+    backgroundColor: colors.lightGray,
   },
-  identityNoteText: {
-    flex: 1,
-    fontFamily: fontFamily.medium,
-    fontSize: fontSize.sm,
-    color: colors.charcoal,
-  },
-  reviewMeta: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: colors.muted,
-  },
-  progressText: {
-    fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    color: colors.charcoal,
-    textAlign: 'center',
-  },
-
-  footer: {
+  noteText: { ...type.meta, flex: 1, color: colors.softBlack },
+  dock: {
     flexDirection: 'row',
     gap: spacing.sm,
-    padding: spacing.md,
-    borderTopWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
+    backgroundColor: colors.white,
   },
+  backButton: { width: 104, paddingHorizontal: spacing.sm },
 });

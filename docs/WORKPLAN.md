@@ -368,7 +368,7 @@ Everything else is built and deployed. These need your accounts.
    that change.
 2. **Create a Firebase project** at <https://console.firebase.google.com>
    (free; Analytics is not needed).
-3. **Add an Android app** to it with package name `rw.rwandarentals.app`.
+3. **Add an Android app** to it with package name `rw.hanohomes.app`.
    Download `google-services.json` and put it in the repo root, next to
    `app.json`. Commit it (it is a client config, not a secret).
    `app.config.ts` picks it up by itself.
@@ -425,9 +425,10 @@ The SMS code is 6 digits; the app already expects that for the phone channel.
 
 1. Rename, type, buttons, motion: DONE 2026-12-02.
 2. Hosting side, setup question, workspace, buildings: DONE 2026-12-02.
-3. Guided posting: one question per screen, saved drafts. Next.
-4. Renter screens: Explore (search that shrinks), listing page, saved, booking.
-5. Staff screens.
+3. Guided posting: one question per screen, saved drafts. DONE 2026-12-02.
+4. Renter screens: Explore, listing page, saved, booking. DONE 2026-12-02.
+5. Staff screens. Next, after the phone test.
 
-Waiting on the owner: the package id, a phone test of 1 and 2, and
-`supabase config push` (the sign-in email templates say Hano Homes only after it).
+Waiting on the owner: a phone test, the sender name in Supabase (it still says
+Rwanda Rentals), and the Google Maps key's Android restriction, which must allow
+`rw.hanohomes.app`.

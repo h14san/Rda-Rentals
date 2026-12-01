@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 
+import { HeartButton } from '@/components/heart-button';
+import { ImageStrip } from '@/components/image-strip';
 import { CompactBadges } from '@/components/verification-badges';
 import { listingFacts, type ListingWithImages } from '@/features/listings/types';
 import { formatLocation, formatPrice, formatPriceCompact, timeAgo } from '@/lib/format';
@@ -47,7 +49,13 @@ export function ListingCard({
       ]}
     >
       <View>
-        {cover ? (
+        {!compact && listing.listing_images.length > 1 ? (
+          <ImageStrip
+            key={listing.id}
+            paths={listing.listing_images.map((i) => i.storage_path)}
+            onPress={onPress}
+          />
+        ) : cover ? (
           <Image
             source={{ uri: imageUrl(cover.storage_path) }}
             style={compact ? styles.imageCompact : styles.image}
@@ -55,6 +63,7 @@ export function ListingCard({
             // Fades in over the placeholder instead of popping, which reads far
             // better when images arrive slowly.
             transition={200}
+            recyclingKey={listing.id}
             placeholder={{ blurhash: 'L6PZfSjE.AyE_3t7t7R**0o#DgR4' }}
           />
         ) : (
@@ -64,20 +73,9 @@ export function ListingCard({
         )}
 
         {favorite && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={favorite.saved ? 'Remove from saved' : 'Save'}
-            accessibilityState={{ selected: favorite.saved }}
-            hitSlop={8}
-            onPress={favorite.onToggle}
-            style={[styles.heart, compact && styles.heartCompact]}
-          >
-            <Ionicons
-              name={favorite.saved ? 'heart' : 'heart-outline'}
-              size={compact ? 18 : 20}
-              color={colors.white}
-            />
-          </Pressable>
+          <View style={[styles.heart, compact && styles.heartCompact]}>
+            <HeartButton saved={favorite.saved} onToggle={favorite.onToggle} small={compact} />
+          </View>
         )}
       </View>
 
@@ -88,8 +86,7 @@ export function ListingCard({
               {formatPriceCompact(listing.price_rwf)}
               <Text style={styles.perMonthCompact}> / mo</Text>
             </Text>
-            {/* A green shield only: which checks, and what they mean, is on the
-                listing page. Never gold, which is paid placement. */}
+            {/* A shield only: which checks, and what they mean, is on the page. */}
             {checked && (
               <Ionicons
                 name="shield-checkmark"
@@ -146,31 +143,19 @@ const styles = StyleSheet.create({
     // phone, and the extra height keeps a room readable instead of cropping it
     // to a letterbox.
     aspectRatio: 5 / 4,
-    borderRadius: radius.lg,
+    borderRadius: 20,
     backgroundColor: colors.lightGray,
   },
   imageCompact: {
     width: '100%',
-    aspectRatio: 1,
-    borderRadius: radius.md,
+    aspectRatio: 0.95,
+    borderRadius: radius.lg,
     backgroundColor: colors.lightGray,
   },
   imageFallback: { alignItems: 'center', justifyContent: 'center' },
 
-  heart: {
-    position: 'absolute',
-    top: spacing.sm + 4,
-    right: spacing.sm + 4,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // Same scrim as the photo badges elsewhere: legible on any photo without
-    // spending the accent colour, which is reserved for price and featured.
-    backgroundColor: 'rgba(17,24,39,0.55)',
-  },
-  heartCompact: { top: spacing.sm, right: spacing.sm, width: 30, height: 30, borderRadius: 15 },
+  heart: { position: 'absolute', top: 12, right: 12 },
+  heartCompact: { top: spacing.sm, right: spacing.sm },
 
   body: { paddingTop: spacing.sm + 2, gap: 2 },
   // Price and "/ month" sit on one baseline, with the unit deliberately quiet:

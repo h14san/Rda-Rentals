@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "Hano Homes",
-    "slug": "rwanda-rentals",
+    "slug": "hano-homes",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "rwandarentals",
+    "scheme": "hanohomes",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "rw.rwandarentals.app",
+      "bundleIdentifier": "rw.hanohomes.app",
       "supportsTablet": false,
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Hano Homes needs access to your photos so you can add pictures to a rental listing.",
@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "rw.rwandarentals.app"
+      "package": "rw.hanohomes.app"
     },
     "web": {
       "output": "static",

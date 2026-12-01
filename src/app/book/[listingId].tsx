@@ -1,11 +1,14 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { Alert } from '@/lib/alert';
 
+import { BookingSent } from '@/components/booking-sent';
 import { ErrorState, LoadingState } from '@/components/states';
-import { Button, Chip, SectionTitle, TextField } from '@/components/ui';
+import { Button, Chip, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
 import { useRequestBooking } from '@/features/bookings/queries';
 import { DURATION_OPTIONS, wouldBookInstantly } from '@/features/bookings/types';
@@ -13,6 +16,8 @@ import { useListingDetail } from '@/features/listings/queries';
 import { moveInOptions } from '@/features/listings/terms-fields';
 import { formatShortDate } from '@/features/listings/types';
 import { formatPrice } from '@/lib/format';
+import { haptic } from '@/lib/haptics';
+import { imageUrl } from '@/lib/supabase';
 import { colors, radius, spacing, type } from '@/theme';
 import { translate } from '@/lib/i18n';
 
@@ -26,7 +31,6 @@ import { translate } from '@/lib/i18n';
 export default function BookScreen() {
   const { listingId } = useLocalSearchParams<{ listingId: string }>();
   const { profile } = useAuth();
-  const router = useRouter();
   const listing = useListingDetail(listingId);
   const request = useRequestBooking();
 
@@ -37,6 +41,8 @@ export default function BookScreen() {
   const [customOpen, setCustomOpen] = useState(false);
   const [customText, setCustomText] = useState('');
   const [customError, setCustomError] = useState<string | null>(null);
+  const [sent, setSent] = useState<'instant' | 'request' | null>(null);
+  const insets = useSafeAreaInsets();
 
   /** Reads DD/MM/YYYY into an ISO date, refusing impossible and past days. */
   function onCustomDate(text: string) {
@@ -66,6 +72,7 @@ export default function BookScreen() {
     }
   }
 
+  if (sent) return <BookingSent instant={sent === 'instant'} />;
   if (listing.isPending) return <LoadingState label="Loading…" />;
   if (listing.isError)
     return <ErrorState error={listing.error} onRetry={() => void listing.refetch()} />;
@@ -93,13 +100,8 @@ export default function BookScreen() {
       { listingId: l.id, moveIn, months, message },
       {
         onSuccess: () => {
-          Alert.alert(
-            instant ? 'Booked' : 'Request sent',
-            instant
-              ? 'The place is reserved for you. The exact address is now on the listing page.'
-              : 'The landlord has 72 hours to answer. You will be notified, and you can keep talking in the chat.',
-          );
-          router.replace('/bookings');
+          haptic('success');
+          setSent(instant ? 'instant' : 'request');
         },
         onError: (e) => Alert.alert('Could not book', e.message),
       },
@@ -107,25 +109,41 @@ export default function BookScreen() {
   }
 
   return (
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}
+    >
+    <Stack.Screen
+      options={{ title: translate(l.instant_book_enabled ? 'Book' : 'Request to book') }}
+    />
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: l.instant_book_enabled ? 'Book' : 'Request to book' }} />
 
       <View style={styles.summary}>
+        {l.listing_images[0] && (
+          <Image
+            source={{ uri: imageUrl(l.listing_images[0].storage_path) }}
+            style={styles.thumb}
+            contentFit="cover"
+          />
+        )}
+        <View style={styles.summaryText}>
         <Text style={styles.bodyStrong} numberOfLines={2}>
           {l.title}
         </Text>
         <Text style={styles.meta}>
-          {formatPrice(l.price_rwf)} / month
+          {translate('{price} per month', { price: formatPrice(l.price_rwf) })}
           {l.deposit_rwf !== null ? translate(' · deposit {price}', { price: formatPrice(l.deposit_rwf) }) : ''}
         </Text>
         <Text style={styles.meta}>
-          {l.available_from ? translate('Available from {date}', { date: formatShortDate(l.available_from) }) : 'Available now'}
+          {l.available_from ? translate('Available from {date}', { date: formatShortDate(l.available_from) }) : translate('Available now')}
           {l.min_rental_months ? translate(' · minimum stay {n} months', { n: l.min_rental_months }) : ''}
         </Text>
+        </View>
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>Move-in date</SectionTitle>
+        <Text style={styles.question}>When do you want to move in?</Text>
         <View style={styles.chips}>
           {dates.map((d) => (
             <Chip
@@ -161,12 +179,12 @@ export default function BookScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionTitle>How long</SectionTitle>
+        <Text style={styles.question}>How long will you stay?</Text>
         <View style={styles.chips}>
           {durations.map((m) => (
             <Chip
               key={m}
-              label={`${m} month${m === 1 ? '' : 's'}`}
+              label={translate(m === 1 ? '{n} month' : '{n} months', { n: m })}
               selected={months === m}
               onPress={() => setMonths(m)}
             />
@@ -208,24 +226,42 @@ export default function BookScreen() {
         </View>
       )}
 
+    </ScrollView>
+    <View style={[styles.dock, { paddingBottom: insets.bottom + 12 }]}>
       <Button
-        label={instant ? 'Book now' : 'Request to book'}
+        // Says what is missing rather than only going grey.
+        label={
+          moveIn === null
+            ? 'Choose a move-in date'
+            : months === null
+              ? 'Choose how long'
+              : instant
+                ? 'Book now'
+                : 'Request to book'
+        }
         disabled={!ready || blocked}
         loading={request.isPending}
         onPress={onSubmit}
       />
-    </ScrollView>
+    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xxl },
-  section: { gap: spacing.xs },
-  summary: {
-    gap: 2,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.lightGray,
+  screen: { flex: 1, backgroundColor: colors.white },
+  content: { padding: spacing.md, gap: spacing.xl, paddingBottom: spacing.xl },
+  section: { gap: spacing.md },
+  question: { ...type.h1, fontSize: 26, lineHeight: 31 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  summaryText: { flex: 1, gap: 2 },
+  thumb: { width: 88, height: 88, borderRadius: radius.md, backgroundColor: colors.lightGray },
+  dock: {
+    paddingHorizontal: spacing.md,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.white,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { minHeight: 80, textAlignVertical: 'top', paddingTop: spacing.sm },

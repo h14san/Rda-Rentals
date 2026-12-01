@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(17,24,39,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
   },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },

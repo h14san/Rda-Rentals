@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: config.name ?? 'Hano Homes',
-    slug: config.slug ?? 'rwanda-rentals',
+    slug: config.slug ?? 'hano-homes',
     ios: {
       ...config.ios,
       config: googleMapsApiKey ? { googleMapsApiKey } : undefined,

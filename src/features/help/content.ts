@@ -162,6 +162,7 @@ export const HELP: Record<HelpTopic, { title: string; summary: string; sections:
         body: [
           'Your sign-in email or phone number, and the name you give.',
           'Listings you post: details, photos, and the exact location.',
+          'A listing you are still writing is kept on your phone only, until you send it or start over.',
           'If you verify as a landlord: photos of your identity document.',
           'Messages you send, rentals you save, and reports you make.',
           'A push token for your phone, if you turn notifications on.',

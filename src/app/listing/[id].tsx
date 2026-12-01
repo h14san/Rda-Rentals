@@ -1,14 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { Alert } from '@/lib/alert';
 import MapView, { Circle, Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 
 import { AskListing } from '@/components/ask-listing';
+import { HeartButton } from '@/components/heart-button';
 import { ImageCarousel } from '@/components/image-carousel';
 import { ListingReviews } from '@/components/listing-reviews';
+import { PressScale } from '@/components/press';
 import { ErrorState, LoadingState } from '@/components/states';
 import { Button, SectionTitle } from '@/components/ui';
 import { BadgeList } from '@/components/verification-badges';
@@ -18,7 +29,6 @@ import { useListingDetail } from '@/features/listings/queries';
 import {
   LISTING_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
-  formatShortDate,
   listingTermRows,
 } from '@/features/listings/types';
 import { useBookingForPair } from '@/features/bookings/queries';
@@ -28,11 +38,14 @@ import { useMyListingSuspensions } from '@/features/moderation/queries';
 import { AMENITY_LABELS, knownAmenities } from '@/lib/amenities';
 import { formatLocation, formatPrice, timeAgo } from '@/lib/format';
 import { APPROX_RADIUS_M, openInMaps } from '@/lib/maps';
-import { colors, fontFamily, fontSize, radius, shadow, spacing, type } from '@/theme';
+import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
 import { translate } from '@/lib/i18n';
 
 /** Collapsed height for a long description, in lines. */
 const DESCRIPTION_LINES = 6;
+
+/** The bar under the status bar that appears once the photo has scrolled away. */
+const BAR_HEIGHT = 52;
 
 /**
  * Roughly the character count that fills DESCRIPTION_LINES on a phone.
@@ -57,11 +70,64 @@ export default function ListingDetailScreen() {
   // The viewer's own booking on this listing, if any. For the owner this finds
   // nothing: an owner cannot be the renter of their own listing.
   const myBooking = useBookingForPair(id, session?.user.id ?? null);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const heroHeight = Math.round(width * 1.02);
+  const barBottom = insets.top + BAR_HEIGHT;
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.set(e.contentOffset.y);
+  });
+  // The photo drifts at less than half the page's speed and grows when pulled
+  // past the top, so it reads as a thing behind the page.
+  const heroStyle = useAnimatedStyle(() => {
+    const y = scrollY.get();
+    if (reduced) return {};
+    return {
+      transform: [
+        { translateY: y > 0 ? y * 0.4 : y / 2 },
+        { scale: y < 0 ? 1 - y / heroHeight : 1 },
+      ],
+    };
+  });
+  const barStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      scrollY.get(),
+      [heroHeight - barBottom - 64, heroHeight - barBottom - 24],
+      [0, 1],
+      Extrapolation.CLAMP,
+    ),
+  }));
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const { data: listing, isPending, isError, error, refetch } = useListingDetail(id);
 
-  if (isPending) return <LoadingState label="Loading listing…" />;
-  if (isError) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  const backButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      style={({ pressed }) => [
+        styles.round,
+        { position: 'absolute', zIndex: 4, top: insets.top + 4, left: spacing.md },
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <Ionicons name="chevron-back" size={22} color={colors.softBlack} />
+    </Pressable>
+  );
+
+  if (isPending || isError)
+    return (
+      <View style={styles.container}>
+        {backButton}
+        {isPending ? (
+          <LoadingState label="Loading listing…" />
+        ) : (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        )}
+      </View>
+    );
 
   const location = formatLocation(listing.sector, listing.district);
   const isOwner = session?.user.id === listing.owner_id;
@@ -128,32 +194,37 @@ export default function ListingDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: '' }} />
+      {/* The title and price arrive as the photo leaves. */}
+      <Animated.View
+        style={[styles.bar, { height: barBottom, paddingTop: insets.top }, barStyle]}
+        pointerEvents="none"
+      >
+        <Text style={styles.barTitle} numberOfLines={1}>
+          {listing.title}
+        </Text>
+        <Text style={styles.barPrice}>{formatPrice(listing.price_rwf)}</Text>
+      </Animated.View>
+      {backButton}
+      {canSave && heart && (
+        <View style={[styles.save, { top: insets.top + 4 }]}>
+          <HeartButton saved={heart.saved} onToggle={heart.onToggle} />
+        </View>
+      )}
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <ImageCarousel paths={listing.listing_images.map((i) => i.storage_path)} />
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={styles.scroll}
+      >
+        <Animated.View style={heroStyle}>
+          <ImageCarousel
+            paths={listing.listing_images.map((i) => i.storage_path)}
+            height={heroHeight}
+          />
+        </Animated.View>
 
         <View style={styles.body}>
-          {/* Half on the photo, half on the page, at the right edge: the first
-              thing under the picture, where a thumb already is. It was a small
-              icon in the header, which nobody found. */}
-          {canSave && heart && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={heart.saved ? 'Remove from saved' : 'Save this rental'}
-              accessibilityState={{ selected: heart.saved }}
-              onPress={heart.onToggle}
-              style={({ pressed }) => [styles.saveButton, pressed && { opacity: 0.85 }]}
-            >
-              <Ionicons
-                name={heart.saved ? 'heart' : 'heart-outline'}
-                size={22}
-                color={heart.saved ? colors.danger : colors.softBlack}
-              />
-              <Text style={styles.saveLabel}>{heart.saved ? 'Saved' : 'Save'}</Text>
-            </Pressable>
-          )}
-
           <View style={styles.headerBlock}>
             <Text style={styles.title}>{listing.title}</Text>
             <Text style={styles.location}>{location}</Text>
@@ -169,26 +240,6 @@ export default function ListingDetailScreen() {
                 ? translate(' · Availability confirmed {ago}', { ago: timeAgo(listing.availability_confirmed_at) })
                 : ''}
             </Text>
-          </View>
-
-          <View style={styles.priceCard}>
-            <View>
-              <Text style={styles.price}>{formatPrice(listing.price_rwf)}</Text>
-              <View style={styles.priceRule} />
-              <Text style={styles.perMonth}>per month</Text>
-            </View>
-            <View style={styles.priceSide}>
-              <Text style={styles.sideLabel}>Deposit</Text>
-              <Text style={styles.sideValue}>
-                {listing.deposit_rwf === null ? 'Not stated' : formatPrice(listing.deposit_rwf)}
-              </Text>
-              <Text style={styles.sideLabel}>Available</Text>
-              <Text style={styles.sideValue}>
-                {listing.available_from === null
-                  ? 'Now'
-                  : formatShortDate(listing.available_from)}
-              </Text>
-            </View>
           </View>
 
           {listing.status !== 'published' && (
@@ -207,7 +258,7 @@ export default function ListingDetailScreen() {
           <View style={styles.stats}>
             {stats.map((stat) => (
               <View key={stat.label} style={styles.stat}>
-                <Ionicons name={stat.icon} size={22} color={colors.softBlack} />
+                <Ionicons name={stat.icon} size={24} color={colors.softBlack} />
                 <Text style={styles.statText}>{stat.label}</Text>
               </View>
             ))}
@@ -377,20 +428,44 @@ export default function ListingDetailScreen() {
             </Pressable>
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* The owner has nobody to message. For everyone else this is the only
           way to reach the landlord: there is no number to show (rule 1). */}
       {!isOwner && (
-        <View style={styles.cta}>
-          <Button
-            label="Message"
-            variant="secondary"
-            style={styles.ctaPrimary}
-            icon={<Ionicons name="chatbubble-outline" size={18} color={colors.charcoal} />}
-            loading={startConversation.isPending}
-            onPress={openConversation}
-          />
+        <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={styles.ctaText}>
+            {/* The currency goes under the figure: with it on one line a
+                six-figure rent is cut off beside two buttons. */}
+            <Text
+              style={styles.price}
+              numberOfLines={1}
+              accessibilityLabel={translate('{price} per month', {
+                price: formatPrice(listing.price_rwf),
+              })}
+            >
+              {new Intl.NumberFormat('en-US').format(listing.price_rwf)}
+            </Text>
+            <Text style={styles.perMonth}>{translate('RWF per month')}</Text>
+          </View>
+          {hasLiveBooking || listing.status === 'published' ? (
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel="Message landlord"
+              disabled={startConversation.isPending}
+              onPress={openConversation}
+              style={styles.messageButton}
+            >
+              <Ionicons name="chatbubble-outline" size={22} color={colors.softBlack} />
+            </PressScale>
+          ) : (
+            <Button
+              label="Message"
+              variant="secondary"
+              loading={startConversation.isPending}
+              onPress={openConversation}
+            />
+          )}
           {hasLiveBooking ? (
             <Button
               label="Your booking"
@@ -416,63 +491,56 @@ export default function ListingDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
   scroll: { paddingBottom: spacing.xl },
-  // Extra room at the top for the save button, which hangs off the photo.
-  body: { padding: spacing.md, paddingTop: spacing.xl, gap: spacing.lg },
-
-  headerBlock: { gap: 2 },
-  // The single warm mark in the app, anchored to the price. Short and heavy
-  // rather than a full-width divider: it should read as an underline on the
-  // number, not as a section break.
-  priceRule: {
-    width: 44,
-    height: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.gold,
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
+  // Rides up over the photo, rounded, like a sheet laid on it.
+  body: {
+    marginTop: -24,
+    padding: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.lg + 4,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    backgroundColor: colors.white,
   },
-  price: { ...type.priceHero, fontSize: 28, lineHeight: 34 },
-  perMonth: type.meta,
-  title: type.h1,
-  priceCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
+  bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 3,
+    paddingHorizontal: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  barTitle: { ...type.label, color: colors.softBlack },
+  barPrice: type.caption,
+  save: { position: 'absolute', zIndex: 4, right: spacing.md },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+  },
+  messageButton: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.lightGray,
   },
-  priceSide: { alignItems: 'flex-end', justifyContent: 'center', gap: 1 },
-  sideLabel: type.caption,
-  sideValue: { ...type.label, color: colors.softBlack, marginBottom: spacing.xs },
-  saveButton: {
-    position: 'absolute',
-    top: -24,
-    right: spacing.md,
-    zIndex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    height: 48,
-    paddingHorizontal: spacing.md,
-    borderRadius: 24,
-    backgroundColor: colors.white,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    ...shadow,
-  },
-  saveLabel: type.label,
-  stats: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: spacing.md,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  stat: { width: '33.33%', alignItems: 'center', gap: spacing.xs },
-  statText: { ...type.label, textAlign: 'center' },
+
+  headerBlock: { gap: 2 },
+  price: type.price,
+  perMonth: type.meta,
+  title: type.h1,
+  stats: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.md },
+  stat: { width: '33.33%', gap: 6 },
+  statText: { ...type.meta, color: colors.softBlack },
   location: type.body,
   address: type.meta,
   posted: {
@@ -518,19 +586,16 @@ const styles = StyleSheet.create({
   factText: type.label,
 
   section: { gap: spacing.sm },
-  terms: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.lightGray,
-    overflow: 'hidden',
-  },
+  // Open rows on hairlines: a box would be a fourth kind of thing on the page.
+  terms: {},
   termRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    // White rules on the tint: a grey hairline disappears on it.
-    borderBottomWidth: 1,
-    borderBottomColor: colors.white,
+    gap: spacing.md,
+    minHeight: 48,
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   termLabel: type.meta,
   termValue: type.bodyStrong,
@@ -542,7 +607,7 @@ const styles = StyleSheet.create({
   },
   mapWrap: {
     position: 'relative',
-    borderRadius: radius.md,
+    borderRadius: 20,
     overflow: 'hidden',
   },
   map: { width: '100%', height: 200 },
@@ -554,7 +619,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: 'rgba(17,24,39,0.8)',
+    backgroundColor: 'rgba(0,0,0,0.8)',
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
     borderRadius: radius.pill,
@@ -568,10 +633,13 @@ const styles = StyleSheet.create({
   cta: {
     flexDirection: 'row',
     gap: spacing.sm,
-    padding: spacing.md,
-    borderTopWidth: 1,
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     backgroundColor: colors.white,
   },
-  ctaPrimary: { flex: 1 },
+  ctaText: { flex: 1 },
+  ctaPrimary: { paddingHorizontal: 22 },
 });

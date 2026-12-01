@@ -3,10 +3,9 @@
 # Hano Homes
 
 **The product is Hano Homes (owner, 2026-12-01).** It was called Rwanda
-Rentals, and the Blueprint, the old migrations and the identifiers still are:
-the package id `rw.rwandarentals.app`, the scheme, the slug and the Supabase
-project. Every word a user reads says Hano Homes. The package id cannot change
-after store release, so it waits for the owner.
+Rentals, and the Blueprint, the old migrations and the Supabase project still
+are. The package id is `rw.hanohomes.app` (owner, 2026-12-02); it cannot change
+after store release.
 
 Long-term rental marketplace for Rwanda, starting in Kigali. Tenants browse,
 filter and ask an AI assistant for listings; landlords post rentals with photos.
@@ -979,6 +978,37 @@ raised while one is closing), and `haptic()`. Android haptics use
 
 **`headerTransparent: false` is set on the stack** because SDK 58 turns it on
 by itself on iOS 26. **The tab bar height is explicit**: 49 clips the labels.
+
+## Guided posting and the renter screens (2026-12-02)
+
+**Posting is one question per screen** (`app/post.tsx`, steps and rules in
+`features/listings/post-draft.ts`, tested). The draft is saved on the phone at
+every answer, so it works offline and survives a crash. It is cleared when
+sent, started over, or the account is deleted (the privacy help says so).
+
+**A failed send is retried, not repeated.** `listingId` and the photo uris that
+arrived (`sent`) are kept in the draft. Trying again updates that row and
+uploads only the rest. A sent photo is managed from the listing's workspace.
+
+**Picked photos live in the phone's cache**, which the system may empty.
+Opening a draft drops the ones that are gone, before the send can fail on them.
+
+**`ListingTermsFields` takes `part`** so the guided steps and the edit form
+share one set of fields.
+
+**Explore's header tucks with transforms only.** The list scrolls under it with
+a top padding of the measured height. Anything that replaces the list
+(`showHeader()`) must bring it back, because a new list starts at its top.
+
+**The listing page has no native header.** Its own back button is drawn over
+the loading and error states too, or there would be no way back on iOS.
+
+**A card's other photos load only once someone swipes** (`ImageStrip`): most
+cards are scrolled past, on metered data.
+
+**`supabase config push` from a minimal config is safe** (checked 2026-12-02):
+the CLI leaves undeclared properties alone. Pushing the real `config.toml` is
+not: it flips SMS and storage settings, and the SMTP key is not on this machine.
 
 ## UI direction (owner feedback, 2026-11-21): take cues from Airbnb
 

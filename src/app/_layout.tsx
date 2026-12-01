@@ -103,7 +103,7 @@ function AuthGate() {
     >
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="listing/[id]" options={{ title: '' }} />
+      <Stack.Screen name="listing/[id]" options={{ title: '', headerShown: false }} />
       <Stack.Screen name="compare" options={{ title: t('Compare') }} />
       <Stack.Screen name="verify-identity" options={{ title: t('Verify your ID') }} />
       <Stack.Screen name="review/index" options={{ title: t('Review queue') }} />

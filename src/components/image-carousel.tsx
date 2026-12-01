@@ -18,11 +18,11 @@ import { colors, radius, spacing, type } from '@/theme';
  * Paged, horizontally swipeable image strip for the listing detail page.
  * Tapping any photo opens the full gallery.
  */
-export function ImageCarousel({ paths }: { paths: string[] }) {
+export function ImageCarousel({ paths, height }: { paths: string[]; height?: number }) {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const slide = { width, height: (width * 3) / 4 };
+  const slide = { width, height: height ?? (width * 3) / 4 };
 
   if (paths.length === 0) {
     return (
@@ -88,14 +88,13 @@ const styles = StyleSheet.create({
   fallbackText: type.meta,
   counter: {
     position: 'absolute',
-    // Bottom left, because the listing page's save button hangs off the
-    // bottom-right corner of the photo.
-    left: spacing.md,
-    bottom: spacing.md,
+    right: spacing.md,
+    // Above the sheet that overlaps the photo's bottom edge.
+    bottom: 24 + spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: 'rgba(17,24,39,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.75)',
     paddingHorizontal: spacing.sm + 2,
     paddingVertical: 6,
     borderRadius: radius.pill,

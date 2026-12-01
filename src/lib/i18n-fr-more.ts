@@ -892,4 +892,142 @@ export const FR_MORE: Record<string, string> = {
     'Votre annonce sera publiée une fois que Hano Homes aura vérifié votre identité et le logement. Faites vérifier votre identité depuis le menu de gestion.',
   'Your listing goes live once Hano Homes has checked it. You can follow it in your listings.':
     'Votre annonce sera publiée une fois vérifiée par Hano Homes. Suivez-la dans vos annonces.',
+
+  // Guided posting and the renter screens (2026-12-02)
+  'What kind of place is it?':
+    'Quel type de logement est-ce ?',
+  'Choose the closest one.':
+    'Choisissez le plus proche.',
+  'How big is it?':
+    'Quelle est sa taille ?',
+  'Count only what this renter will have.':
+    'Comptez seulement ce que le locataire aura.',
+  'Add your photos':
+    'Ajoutez vos photos',
+  'The first photo is the cover. Daylight works best.':
+    'La première photo est la couverture. La lumière du jour convient le mieux.',
+  'What is the monthly rent?':
+    'Quel est le loyer mensuel ?',
+  'In Rwandan francs, without the deposit.':
+    'En francs rwandais, sans la caution.',
+  'What are the terms?':
+    'Quelles sont les conditions ?',
+  'All optional. You can add them later.':
+    'Tout est facultatif. Vous pourrez les ajouter plus tard.',
+  'What does it have?':
+    'Quels équipements a-t-il ?',
+  'Only what is really there. Renters filter on these.':
+    'Seulement ce qui s’y trouve vraiment. Les locataires filtrent dessus.',
+  'Where is it?':
+    'Où se trouve-t-il ?',
+  'Renters see the sector. Only you see the address until a booking is confirmed.':
+    'Les locataires voient le secteur. Vous seul voyez l’adresse jusqu’à une réservation confirmée.',
+  'Tap the map where the property is. Only you see this pin; tenants see a circle about a kilometre across around it.':
+    'Touchez la carte à l’emplacement du logement. Vous seul voyez ce repère ; les locataires voient un cercle d’environ un kilomètre autour.',
+  'Describe it':
+    'Décrivez-le',
+  'Write it the way you would tell a friend.':
+    'Écrivez comme vous le diriez à un ami.',
+  'How should people book?':
+    'Comment les gens réservent-ils ?',
+  'You can change this at any time.':
+    'Vous pouvez changer cela à tout moment.',
+  'Ready to send?':
+    'Prêt à envoyer ?',
+  'RWF per month':
+    'RWF / mois',
+  'Available now':
+    'Disponible maintenant',
+  'Try: studio in Kimironko':
+    'Ex. : studio à Kimironko',
+  '{price} per month':
+    '{price} par mois',
+  'You cannot post a listing until this is lifted.':
+    'Vous ne pouvez pas publier d’annonce tant que ceci n’est pas levé.',
+  'Save and exit':
+    'Enregistrer',
+  'Step {n} of {total}':
+    'Étape {n} sur {total}',
+  'Your phone could not save this draft. Leave anyway?':
+    'Votre téléphone n’a pas pu enregistrer ce brouillon. Quitter quand même ?',
+  'Stay':
+    'Rester',
+  'Leave':
+    'Quitter',
+  'Start over?':
+    'Recommencer ?',
+  'Start over':
+    'Recommencer',
+  'Everything you have filled in is removed.':
+    'Tout ce que vous avez saisi est supprimé.',
+  'Done':
+    'Terminé',
+  'Remove pin':
+    'Retirer le repère',
+  'Rooms':
+    'Pièces',
+  'Terms':
+    'Conditions',
+  'Pin on the map':
+    'Repère sur la carte',
+  'Title and description':
+    'Titre et description',
+  'Set. Only you see it.':
+    'Placé. Vous seul le voyez.',
+  'Not set':
+    'Non placé',
+  'one fewer':
+    'un de moins',
+  'one more':
+    'un de plus',
+  'Choose a property type.':
+    'Choisissez un type de logement.',
+  'Enter a size between 5 and 5000 m².':
+    'Entrez une surface entre 5 et 5000 m².',
+  'Add at least one photo before continuing.':
+    'Ajoutez au moins une photo avant de continuer.',
+  'Enter the monthly rent in RWF.':
+    'Entrez le loyer mensuel en RWF.',
+  'Give the listing a short title.':
+    'Donnez un titre court à l’annonce.',
+  'Your ID has not been checked yet, so this listing will wait for it. Verify your ID':
+    'Votre identité n’a pas encore été vérifiée, cette annonce attendra donc. Faites-la vérifier',
+  'Creating listing…':
+    'Création de l’annonce…',
+  'Submitting for review…':
+    'Envoi pour vérification…',
+  'When do you want to move in?':
+    'Quand souhaitez-vous emménager ?',
+  'How long will you stay?':
+    'Combien de temps restez-vous ?',
+  'Choose a move-in date':
+    'Choisissez une date',
+  'Choose how long':
+    'Choisissez une durée',
+  '{n} month':
+    '{n} mois',
+  '{n} months':
+    '{n} mois',
+  'It’s booked':
+    'C’est réservé',
+  'Request sent':
+    'Demande envoyée',
+  'The place is reserved for you.':
+    'Le logement vous est réservé.',
+  'The exact address is now on the listing page.':
+    'L’adresse exacte est maintenant sur la page de l’annonce.',
+  'You and the landlord can now share phone numbers in the chat.':
+    'Vous et le propriétaire pouvez maintenant échanger vos numéros dans la discussion.',
+  'The landlord has 72 hours to answer. We will notify you.':
+    'Le propriétaire a 72 heures pour répondre. Nous vous préviendrons.',
+  'If they accept, you confirm within 72 hours.':
+    'S’il accepte, vous confirmez sous 72 heures.',
+  'Then you see the exact address, and can share phone numbers in the chat.':
+    'Vous voyez alors l’adresse exacte et pouvez échanger vos numéros dans la discussion.',
+  'See your bookings':
+    'Voir vos réservations',
+  'Keep looking':
+    'Continuer à chercher',
+  'A listing you are still writing is kept on your phone only, until you send it or start over.':
+    'Une annonce en cours de rédaction reste uniquement sur votre téléphone, jusqu’à ce que vous l’envoyiez ou recommenciez.',
 };

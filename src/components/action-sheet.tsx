@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '@/components/text';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Sheet } from '@/components/sheet';
 import { useT } from '@/lib/i18n';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, spacing, type } from '@/theme';
 
 export type SheetAction = {
   label: string;
@@ -31,25 +31,19 @@ export function ActionSheet({
   actions: SheetAction[];
   title?: string;
 }) {
-  const insets = useSafeAreaInsets();
   const t = useT();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close menu">
-        {/* Swallows taps so pressing between rows does not close the sheet. */}
-        <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <View style={styles.handle} />
+    <Sheet visible={visible} onClose={onClose}>
+      {(close) => (
+        <ScrollView bounces={false}>
           {!!title && <Text style={styles.title}>{t(title)}</Text>}
           {actions.map((action) => (
             <Pressable
               key={action.label}
               accessibilityRole="button"
               accessibilityState={{ selected: !!action.selected }}
-              onPress={() => {
-                onClose();
-                action.onPress();
-              }}
+              onPress={() => close(action.onPress)}
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
             >
               <Text
@@ -68,34 +62,18 @@ export function ActionSheet({
           ))}
           <Pressable
             accessibilityRole="button"
-            onPress={onClose}
+            onPress={() => close()}
             style={({ pressed }) => [styles.row, styles.last, pressed && { opacity: 0.6 }]}
           >
             <Text style={[styles.label, styles.cancel]}>{t('Cancel')}</Text>
           </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </ScrollView>
+      )}
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(17,24,39,0.4)' },
-  sheet: {
-    backgroundColor: colors.white,
-    borderTopLeftRadius: radius.lg + 8,
-    borderTopRightRadius: radius.lg + 8,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border,
-    marginBottom: spacing.sm,
-  },
   title: { ...type.h2, paddingVertical: spacing.sm },
   row: {
     minHeight: 54,

@@ -7,7 +7,7 @@ import type {
 /**
  * Badge wording (rule 8, Features #22).
  *
- * Each label says what a person at Rwanda Rentals actually checked, never a bare
+ * Each label says what a person at Hano Homes actually checked, never a bare
  * "Verified". `detail` is the longer line shown on the listing page, because a
  * badge is not a guarantee against all risk and should not read like one.
  */
@@ -15,7 +15,7 @@ export const PROFILE_BADGE_LABELS: Record<ProfileBadgeKind, { label: string; det
   {
     identity_checked: {
       label: 'ID checked',
-      detail: "Rwanda Rentals checked this landlord's identity document.",
+      detail: "Hano Homes checked this landlord's identity document.",
     },
   };
 
@@ -23,7 +23,7 @@ export const LISTING_BADGE_LABELS: Record<ListingBadgeKind, { label: string; det
   {
     existence_checked: {
       label: 'Property checked',
-      detail: 'Rwanda Rentals confirmed this property exists at the stated location.',
+      detail: 'Hano Homes confirmed this property exists at the stated location.',
     },
     authorization_checked: {
       label: 'Authorized to list',

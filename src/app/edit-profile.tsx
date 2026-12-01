@@ -11,11 +11,9 @@ import {
 import { Text } from '@/components/text';
 import { Alert } from '@/lib/alert';
 
-import { ModePicker } from '@/components/mode-picker';
 import { Button, Chip, TextField } from '@/components/ui';
 import { BadgePill } from '@/components/verification-badges';
 import { useAuth } from '@/features/auth/context';
-import { setAccountMode, type AccountMode } from '@/features/auth/mode';
 import { useMyIdentity } from '@/features/verification/queries';
 import { PROFILE_BADGE_LABELS } from '@/features/verification/types';
 import { useDeleteAccount } from '@/features/listings/extras';
@@ -26,15 +24,13 @@ import { colors, fontFamily, radius, spacing, type } from '@/theme';
 /**
  * Edit your profile, on its own screen.
  *
- * The name is the one thing other people see. "I am here to" rearranges the
- * app for this account and is seen by nobody else. The sign-in email or number
+ * The name is the one thing other people see. The sign-in email or number
  * is shown so it is clear which account this is, and marked private because
  * it is.
  */
 export default function EditProfileScreen() {
   const router = useRouter();
-  const { session, profile, mode: savedMode, refreshProfile } = useAuth();
-  const [mode, setMode] = useState<AccountMode | null>(savedMode);
+  const { session, profile, refreshProfile } = useAuth();
   const identity = useMyIdentity(session?.user.id ?? '');
 
   const [name, setName] = useState(profile?.full_name ?? '');
@@ -69,8 +65,6 @@ export default function EditProfileScreen() {
   const signIn = session.user.email ?? session.user.phone ?? null;
   const initial = (name.trim().charAt(0) || '?').toUpperCase();
   const nameChanged = name.trim() !== (profile?.full_name ?? '');
-  const modeChanged = mode !== null && mode !== savedMode;
-  const changed = nameChanged || modeChanged;
 
   async function onSave() {
     if (name.trim().length < 2) {
@@ -88,7 +82,6 @@ export default function EditProfileScreen() {
         if (updateError) throw updateError;
         await refreshProfile();
       }
-      if (modeChanged) await setAccountMode(mode);
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your profile.');
@@ -123,20 +116,11 @@ export default function EditProfileScreen() {
           onSubmitEditing={() => void onSave()}
         />
 
-        <View style={styles.group}>
-          <Text style={styles.label}>I am here to</Text>
-          <ModePicker value={mode} onChange={setMode} />
-          <Text style={styles.caption}>
-            Changes the tabs at the bottom of the app. Nothing you have posted or
-            booked is affected.
-          </Text>
-        </View>
-
         {!!signIn && (
           <View style={styles.readOnly}>
             <Text style={styles.label}>You sign in with</Text>
             <Text style={styles.value}>{signIn}</Text>
-            <Text style={styles.caption}>Private. Nobody else on Rwanda Rentals sees it.</Text>
+            <Text style={styles.caption}>Private. Nobody else on Hano Homes sees it.</Text>
           </View>
         )}
 
@@ -144,7 +128,7 @@ export default function EditProfileScreen() {
           label="Save"
           onPress={() => void onSave()}
           loading={saving}
-          disabled={!changed}
+          disabled={!nameChanged}
         />
 
         <View style={styles.group}>

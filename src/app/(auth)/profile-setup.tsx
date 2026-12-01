@@ -10,14 +10,16 @@ import { Text } from '@/components/text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ModePicker } from '@/components/mode-picker';
+import { PlacesPicker } from '@/components/places-picker';
 import { Button, TextField } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
-import { setAccountMode, type AccountMode } from '@/features/auth/mode';
+import { hostPlacesOf, lists, setAccountMode, type AccountMode, type HostPlaces } from '@/features/auth/mode';
 import { supabase } from '@/lib/supabase';
 import { colors, spacing, type } from '@/theme';
 
 /**
- * One-time completion step: a name, and what you are here to do.
+ * One-time completion step: a name, what you are here to do, and, for anyone
+ * who hosts, whether they have one place or several.
  *
  * The name is all that is collected about a person. It used to demand a
  * WhatsApp number, because that was the one way a tenant could reach a
@@ -31,6 +33,8 @@ export default function ProfileSetupScreen() {
 
   const [fullName, setFullName] = useState(profile?.full_name ?? '');
   const [mode, setMode] = useState<AccountMode | null>(savedMode);
+  const [places, setPlaces] = useState<HostPlaces | null>(hostPlacesOf(session));
+  const hosts = lists(mode);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export default function ProfileSetupScreen() {
         .eq('id', session.user.id);
       if (error) throw error;
 
-      await setAccountMode(mode);
+      await setAccountMode(mode, hosts ? places : null);
       // The gate re-routes once the refreshed profile and the mode are in.
       await refreshProfile();
     } catch (e) {
@@ -73,7 +77,7 @@ export default function ProfileSetupScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <Text style={styles.title}>Almost there</Text>
+            <Text style={styles.title}>Welcome to Hano</Text>
             <Text style={styles.subtitle}>
               Landlords and tenants see your name when you message them. Your phone
               number and email stay private.
@@ -94,10 +98,16 @@ export default function ProfileSetupScreen() {
             <Text style={styles.question}>What brings you here?</Text>
             <ModePicker value={mode} onChange={setMode} />
             <Text style={styles.caption}>
-              This sets up your home screen. You can change it any time from your
-              profile, and it never stops you doing the other.
+              You can switch between renting and hosting at any time.
             </Text>
           </View>
+
+          {hosts && (
+            <View style={styles.group}>
+              <Text style={styles.question}>How many places do you rent out?</Text>
+              <PlacesPicker value={places} onChange={setPlaces} />
+            </View>
+          )}
 
           {!!submitError && <Text style={styles.error}>{submitError}</Text>}
 
@@ -105,7 +115,7 @@ export default function ProfileSetupScreen() {
             label="Continue"
             onPress={() => void onSave()}
             loading={saving}
-            disabled={!mode}
+            disabled={!mode || (hosts && !places)}
           />
         </ScrollView>
       </KeyboardAvoidingView>

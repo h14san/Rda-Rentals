@@ -69,7 +69,7 @@ function SignedInVerify({ userId }: { userId: string }) {
           setImages([]);
           Alert.alert(
             'Sent for review',
-            'Rwanda Rentals will check your ID. Your listings go live once it is approved.',
+            'Hano Homes will check your ID. Your listings go live once it is approved.',
           );
         },
         onError: (e) => Alert.alert('Could not send', e.message),
@@ -109,7 +109,7 @@ function SignedInVerify({ userId }: { userId: string }) {
           <View style={styles.section}>
             <SectionTitle>Why we ask</SectionTitle>
             <Text style={styles.body}>
-              Every listing on Rwanda Rentals comes from a landlord whose identity we
+              Every listing on Hano Homes comes from a landlord whose identity we
               have checked. It is what keeps fake listings and deposit scams out.
             </Text>
           </View>
@@ -125,7 +125,7 @@ function SignedInVerify({ userId }: { userId: string }) {
           <View style={styles.section}>
             <SectionTitle>Who sees it</SectionTitle>
             <Text style={styles.body}>
-              Only Rwanda Rentals verification staff. It is never shown on your
+              Only Hano Homes verification staff. It is never shown on your
               listings or to tenants. Tenants only see the &quot;
               {PROFILE_BADGE_LABELS.identity_checked.label}&quot; badge.
             </Text>

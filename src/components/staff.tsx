@@ -12,7 +12,7 @@ import { colors, radius, spacing, type } from '@/theme';
  * the data behind every staff screen is refused by RLS or a checked function.
  */
 export function StaffOnly() {
-  return <EmptyState title="Staff only" message="This page is for Rwanda Rentals staff." />;
+  return <EmptyState title="Staff only" message="This page is for Hano Homes staff." />;
 }
 
 /** A tappable row with a caption line, a title and a meta line. */

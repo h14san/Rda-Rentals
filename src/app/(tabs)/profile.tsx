@@ -7,7 +7,11 @@ import { Alert } from '@/lib/alert';
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { Button } from '@/components/ui';
 import { BadgePill } from '@/components/verification-badges';
+import { SideSwitch } from '@/components/side-switch';
 import { useAuth } from '@/features/auth/context';
+import { hostPlacesOf } from '@/features/auth/mode';
+import { useHostTasks } from '@/features/host/queries';
+import { useSide } from '@/features/host/side';
 import { useMyBookings } from '@/features/bookings/queries';
 import { useMyListings } from '@/features/listings/queries';
 import { useMyRestriction } from '@/features/moderation/queries';
@@ -36,7 +40,9 @@ export default function ProfileScreen() {
  */
 function SignedInProfile({ userId }: { userId: string }) {
   const router = useRouter();
-  const { profile, isStaff, mode } = useAuth();
+  const { session, profile, isStaff, mode } = useAuth();
+  const { hosting, switchSide } = useSide();
+  const { tasks } = useHostTasks(userId);
   const identity = useMyIdentity(userId);
   const restriction = useMyRestriction(userId);
   const listings = useMyListings(userId);
@@ -47,19 +53,19 @@ function SignedInProfile({ userId }: { userId: string }) {
   const name = profile?.full_name ?? 'Your profile';
   const initial = name.trim().charAt(0).toUpperCase() || '?';
 
-  const live = listings.data?.filter((l) => l.status === 'published').length ?? 0;
   const listingCount = listings.data?.length ?? 0;
-  const listingsDetail =
-    listingCount === 0 ? 'None yet' : translate('{live} live · {total} in all', { live, total: listingCount });
+  const waiting = tasks?.length ?? 0;
+  const switchDetail =
+    waiting === 0
+      ? listingCount > 0
+        ? translate('Your listings, bookings and messages')
+        : translate('Rent out a place')
+      : translate(waiting === 1 ? '{n} thing is waiting' : '{n} things are waiting', { n: waiting });
 
-  // Requests waiting for this person as a landlord, or acceptances waiting for
-  // them as a renter: the two things on the bookings screen that need a tap.
+  // Acceptances waiting for this person to confirm. What waits for them as a
+  // landlord is on the switch.
   const bookingsWaiting =
-    bookings.data?.filter(
-      (b) =>
-        (b.landlord_id === userId && b.status === 'requested') ||
-        (b.renter_id === userId && b.status === 'accepted'),
-    ).length ?? 0;
+    bookings.data?.filter((b) => b.renter_id === userId && b.status === 'accepted').length ?? 0;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -84,6 +90,17 @@ function SignedInProfile({ userId }: { userId: string }) {
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.muted} />
       </Pressable>
+
+      {/* Someone who has never said how many places they have is asked first. */}
+      <SideSwitch
+        toHosting={!hosting}
+        detail={hosting ? translate('Look for a place to live') : switchDetail}
+        onPress={() => {
+          if (hosting) switchSide(false);
+          else if (hostPlacesOf(session) || listingCount > 0) switchSide(true);
+          else router.push('/host-setup');
+        }}
+      />
 
       {!!restriction.data && (
         <View style={styles.notice}>
@@ -129,32 +146,12 @@ function SignedInProfile({ userId }: { userId: string }) {
         </View>
       )}
 
-      <MenuSection title={mode === 'guest' ? 'Renting' : 'Renting and hosting'}>
-        {/* A guest who has listings anyway still sees them: the mode arranges
-            the app, it does not hide what someone owns. */}
-        {(mode !== 'guest' || listingCount > 0) && (
-          <MenuRow
-            icon="home-outline"
-            label="Your listings"
-            detail={listings.isPending ? undefined : listingsDetail}
-            onPress={() => router.push('/my-listings')}
-          />
-        )}
-        {mode === 'guest' && (
-          <MenuRow
-            icon="add-circle-outline"
-            label="Rent out a place"
-            detail="Switch to hosting"
-            onPress={() => router.push('/edit-profile')}
-          />
-        )}
-        {mode !== 'host' && (
-          <MenuRow
-            icon="search-outline"
-            label="Saved searches"
-            onPress={() => router.push('/saved-searches')}
-          />
-        )}
+      <MenuSection title="Renting">
+        <MenuRow
+          icon="search-outline"
+          label="Saved searches"
+          onPress={() => router.push('/saved-searches')}
+        />
         <MenuRow
           icon="calendar-outline"
           label="Bookings"

@@ -22,7 +22,7 @@ export default function StaffConversationScreen() {
   const transcript = useStaffTranscript();
 
   if (!isStaff) {
-    return <EmptyState title="Staff only" message="This page is for Rwanda Rentals staff." />;
+    return <EmptyState title="Staff only" message="This page is for Hano Homes staff." />;
   }
 
   if (!transcript.data) {

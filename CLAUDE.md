@@ -1,6 +1,12 @@
 @AGENTS.md
 
-# Rwanda Rentals
+# Hano Homes
+
+**The product is Hano Homes (owner, 2026-12-01).** It was called Rwanda
+Rentals, and the Blueprint, the old migrations and the identifiers still are:
+the package id `rw.rwandarentals.app`, the scheme, the slug and the Supabase
+project. Every word a user reads says Hano Homes. The package id cannot change
+after store release, so it waits for the owner.
 
 Long-term rental marketplace for Rwanda, starting in Kigali. Tenants browse,
 filter and ask an AI assistant for listings; landlords post rentals with photos.
@@ -191,6 +197,11 @@ overturn any of them:
   function both. `ask-listing` (one listing) and `smart-search` remain.
 - **2026-11-23 (owner), Featured is neither shown nor ordered on.** The
   `is_featured` column stays for when paid placement is a product.
+- **2026-12-01 (owner), a switchable hosting side replaces the mode tabs**, and
+  the app is black and white for now. See "Hosting side" below. This overrides
+  the 2026-11-22 and 2026-11-21 tab entries that follow.
+- **2026-12-02, only the landlord sees which building a listing is in.** The
+  public points of several units in one building could be averaged.
 - **2026-11-22 (owner), accounts choose guest, host or both at setup, and the
   tabs follow.** Guest: Explore, Saved, Messages, Profile. Host: Listings,
   Post, Messages, Profile, opening on Listings (the Explore route redirects
@@ -931,6 +942,44 @@ run against either.
 **Booking's move-in date accepts any day** typed as day/month/year, beside
 the 1st-of-the-month chips.
 
+## Hosting side (2026-12-02)
+
+**Two sides, one account** (`features/host/side.tsx`). Renting: Explore,
+Saved, Messages, Profile. Hosting: Today, Listings, Bookings, Messages, Menu.
+The side is kept on the phone (AsyncStorage, per user), so switching is instant
+and works offline; until someone switches, `account_mode` decides. Like the
+mode, it is never a permission. Renting is white and hosting is black.
+
+**The door is the only big animation.** The sides are swapped while it is
+shut. Timers drive it, not animation callbacks, so an interrupted animation
+cannot leave a black screen over the app.
+
+**What is waiting is worked out in `features/host/tasks.ts`**, pure functions
+with tests (`host-test.ts`): tasks, booking buckets, completeness, grouping.
+`pausesAt` restates `expire_stale_listings()`; change the two together.
+
+**`host_places` (one or several) is in the auth metadata**, asked at setup of
+anyone who hosts and changeable from the menu. It only decides grouping.
+
+**Buildings are two owner-only tables, never a column on `listings`.** That row
+is public, and each listing's public point is the real one plus a random
+offset. Knowing several units share a building would let a stranger average
+the points. Staff have no policy on them either. `my_listing_saves()` gives a
+landlord counts per listing and never who.
+
+**A listing is managed in its workspace, `/manage/[id]`.** Each row opens the
+one edit form with `?section=`, so there is still one save path.
+
+**Messages are split by whose listing they are about** (`sideOf`).
+
+**Press, sheet and haptics are shared**: `PressScale`, `Sheet` (drag to close;
+`close(after)` runs `after` once the modal has gone, because iOS drops an Alert
+raised while one is closing), and `haptic()`. Android haptics use
+`performAndroidHapticsAsync`; the docs advise against `impactAsync` there.
+
+**`headerTransparent: false` is set on the stack** because SDK 58 turns it on
+by itself on iOS 26. **The tab bar height is explicit**: 49 clips the labels.
+
 ## UI direction (owner feedback, 2026-11-21): take cues from Airbnb
 
 **The look, as of 2026-11-26 (owner: "modern, clean, simple"), lives in the
@@ -946,8 +995,8 @@ tokens and five shared components**, so a new screen gets it by using them:
   centred one** with a bare back arrow. The active tab's icon is filled.
 - **Menus are cards of rows** with the icon in a small tile (`menu-row.tsx`).
 - **Empty and error states carry a round mark** above the words.
-- Still monochrome on purpose. Gold stays reserved for the price rule, green
-  for verification. Do not add a brand colour to buttons without the owner.
+- Black and white only (owner, 2026-12-01); `gold` and `success` hold greys.
+  Red is for errors and destructive actions. Do not add a brand colour to buttons without the owner.
 
 As of 2026-11-15 every screen follows it, the staff console included. Lists
 (inbox, saved, your listings, notifications) are boxless rows on hairlines;
@@ -1124,11 +1173,16 @@ src/
                             post, messages, profile. Which show depends on the
                             account mode. chat (the Ask assistant) is hidden
     (tabs)/messages.tsx     inbox, with archived filter and unread state
-    edit-profile.tsx        name, mode, language, delete account
+    (tabs)/today, host-bookings, menu  the hosting side
+    manage/[id].tsx         a listing's workspace
+    building/[listingId]    which building it is filed under
+    host-setup.tsx          one place or several
+    post.tsx                new listing (a pushed screen, not a tab)
+    edit-profile.tsx        name, language, delete account
     saved-searches.tsx      searches with alerts; tap runs one on Explore
     rate/[bookingId].tsx    review a completed rental
     staff/unlock.tsx        staff second factor: enrol, then the code
-    my-listings.tsx         the landlord's listings: groups, one action, "⋯" menu
+    my-listings.tsx         the landlord's listings, by building
     conversation/[id].tsx   one conversation: bubbles, composer, block/report menu
     book/[listingId].tsx    request or instant-book form: date, length, note
     bookings.tsx            my bookings, as renter and as landlord
@@ -1153,6 +1207,7 @@ src/
     listing/edit/[id].tsx   edit fields + photos (flat form, not the wizard)
     filters.tsx             filter sheet (modal)
   features/
+    host/                   side switch, tasks, buildings
     auth/context.tsx        session + profile + mode, routing gate
     auth/mode.ts            guest / host / both: what it is, where it is stored
     listings/               types, queries, create, filters-context,
@@ -1204,6 +1259,8 @@ supabase/
   migrations/20261124120000_follow_ups.sql  strict staff aal2, reviewer hidden,
                                       masking fix, review replies/removal,
                                       tenant reviews
+  migrations/20261202120000_host_buildings.sql  buildings (private), save
+                                      counts, Hano Homes in cancel_booking
   seed.sql                  15 demo Kigali listings (no photos — nothing in
                             the storage bucket to point at until a real upload)
   rls_check.sql             security assertions

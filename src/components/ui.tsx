@@ -10,7 +10,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { PressScale } from '@/components/press';
 import { Text } from '@/components/text';
+import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
 
@@ -57,20 +59,14 @@ export function Button({
   const inactive = disabled || loading;
 
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [
+      style={[
         styles.button,
-        {
-          backgroundColor: palette.bg,
-          opacity: inactive ? 0.45 : 1,
-          // A slight press-in instead of a fade: the button feels physical
-          // without an animation library on the path of every tap.
-          transform: [{ scale: pressed && !inactive ? 0.98 : 1 }],
-        },
+        { backgroundColor: palette.bg, opacity: inactive ? 0.45 : 1 },
         style,
       ]}
     >
@@ -82,7 +78,7 @@ export function Button({
           <Text style={[styles.buttonLabel, { color: palette.fg }]}>{t(label)}</Text>
         </View>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -101,20 +97,16 @@ export function Chip({
 }) {
   const t = useT();
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected && styles.chipSelected,
-        pressed && { opacity: 0.8 },
-      ]}
+      style={[styles.chip, selected && styles.chipSelected]}
     >
       <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>
         {t(label)}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -146,7 +138,10 @@ export function Segmented<K extends string>({
             key={o.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.key)}
+            onPress={() => {
+              if (!on) haptic('select');
+              onChange(o.key);
+            }}
             style={[styles.seg, on && styles.segOn]}
           >
             <Text style={[styles.segLabel, on && styles.segLabelOn]} numberOfLines={1}>
@@ -240,7 +235,8 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   button: {
     minHeight: 54,
-    borderRadius: radius.lg,
+    // Pill: you can press it. Rounded block: a choice or a field.
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -254,7 +250,8 @@ const styles = StyleSheet.create({
 
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.lightGray,
   },

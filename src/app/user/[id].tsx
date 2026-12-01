@@ -39,8 +39,8 @@ export default function PublicProfileScreen() {
         <View style={styles.header}>
           <Stack.Screen options={{ title: '' }} />
           <View style={styles.card}>
-            <Text style={styles.name}>{p.full_name ?? 'Rwanda Rentals user'}</Text>
-            <Text style={styles.meta}>On Rwanda Rentals since {joined}</Text>
+            <Text style={styles.name}>{p.full_name ?? 'Hano Homes user'}</Text>
+            <Text style={styles.meta}>On Hano Homes since {joined}</Text>
             {identityChecked ? (
               <BadgePill label={PROFILE_BADGE_LABELS.identity_checked.label} />
             ) : (

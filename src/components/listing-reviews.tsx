@@ -59,7 +59,7 @@ export function ListingReviews({
           {summary.average} · {summary.count}
         </Text>
       </View>
-      <Text style={styles.caption}>From people who rented this place through Rwanda Rentals.</Text>
+      <Text style={styles.caption}>From people who rented this place through Hano Homes.</Text>
 
       {shown.map((r) => (
         <View key={r.id} style={styles.review}>

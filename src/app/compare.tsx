@@ -108,7 +108,7 @@ export default function CompareScreen() {
           : LISTING_STATUS_LABELS[l.status],
     },
     {
-      label: 'Checks by Rwanda Rentals',
+      label: 'Checks by Hano Homes',
       cell: (l) => {
         const n = l.listing_badges?.length ?? 0;
         return n === 0 ? 'None yet' : `${n} check${n === 1 ? '' : 's'}`;

@@ -43,7 +43,7 @@ export default function ReportDetailScreen() {
   const [note, setNote] = useState('');
 
   if (!isStaff) {
-    return <EmptyState title="Staff only" message="Reports are handled by Rwanda Rentals staff." />;
+    return <EmptyState title="Staff only" message="Reports are handled by Hano Homes staff." />;
   }
   if (detail.isPending) return <LoadingState label="Loading the report…" />;
   if (detail.isError)

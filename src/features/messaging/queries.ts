@@ -105,11 +105,20 @@ export function useInbox(userId: string | null) {
   });
 }
 
-/** Conversations with something new, for the tab badge. Muted ones still count. */
-export function useUnreadCount(userId: string | null): number {
+/** Which side of the app a conversation belongs on: whose listing it is about. */
+export type InboxSide = 'hosting' | 'renting';
+
+export function sideOf(c: Pick<ConversationRow, 'landlord_id'>, userId: string): InboxSide {
+  return c.landlord_id === userId ? 'hosting' : 'renting';
+}
+
+/** Conversations with something new on one side, for its tab badge. Muted ones still count. */
+export function useUnreadCount(userId: string | null, side: InboxSide): number {
   const inbox = useInbox(userId);
   if (!userId || !inbox.data) return 0;
-  return inbox.data.filter((c) => isUnread(c, userId) && !myState(c)?.archived).length;
+  return inbox.data.filter(
+    (c) => sideOf(c, userId) === side && isUnread(c, userId) && !myState(c)?.archived,
+  ).length;
 }
 
 /**

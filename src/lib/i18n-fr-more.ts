@@ -61,8 +61,8 @@ export const FR_MORE: Record<string, string> = {
   // Posting and editing a listing
   'Property type': 'Type de logement',
   'Drop a pin': 'Placer un repère',
-  'Rwanda Rentals checks every listing before it goes live, so tenants know it is real.':
-    'Rwanda Rentals vérifie chaque annonce avant sa mise en ligne, pour que les locataires sachent qu’elle est réelle.',
+  'Hano Homes checks every listing before it goes live, so tenants know it is real.':
+    'Hano Homes vérifie chaque annonce avant sa mise en ligne, pour que les locataires sachent qu’elle est réelle.',
   'Your ID has not been checked yet, so this listing will wait for it. Verify your ID →':
     'Votre identité n’a pas encore été vérifiée ; cette annonce attendra donc. Vérifier votre identité →',
   'Your account is suspended': 'Votre compte est suspendu',
@@ -116,8 +116,8 @@ export const FR_MORE: Record<string, string> = {
   'Could not open Maps': 'Impossible d’ouvrir Maps',
   'The property is somewhere in this circle. The exact address is shared once a booking is confirmed.':
     'Le logement se trouve quelque part dans ce cercle. L’adresse exacte est communiquée une fois la réservation confirmée.',
-  'This listing has not been checked by Rwanda Rentals yet.':
-    'Cette annonce n’a pas encore été vérifiée par Rwanda Rentals.',
+  'This listing has not been checked by Hano Homes yet.':
+    'Cette annonce n’a pas encore été vérifiée par Hano Homes.',
   'Reading the listing…': 'Lecture de l’annonce…',
   'Message the landlord to ask': 'Écrire au propriétaire pour demander',
   'For example: is there parking?': 'Par exemple : y a-t-il un parking ?',
@@ -129,8 +129,8 @@ export const FR_MORE: Record<string, string> = {
   'Could not answer that. Try asking it another way.':
     'Impossible de répondre. Essayez de formuler autrement.',
   'Monthly lease': 'Bail au mois',
-  'From people who rented this place through Rwanda Rentals.':
-    'Par des personnes qui ont loué ce logement via Rwanda Rentals.',
+  'From people who rented this place through Hano Homes.':
+    'Par des personnes qui ont loué ce logement via Hano Homes.',
   'Removed by staff. Hidden from everyone else.': 'Retiré par le personnel. Masqué pour tous les autres.',
   'Reply from the landlord': 'Réponse du propriétaire',
   Reply: 'Répondre',
@@ -145,10 +145,10 @@ export const FR_MORE: Record<string, string> = {
   'Property checked': 'Logement vérifié',
   'Authorized to list': 'Autorisé à louer',
   'Details reviewed': 'Détails vérifiés',
-  'Rwanda Rentals checked this landlord\'s identity document.':
-    'Rwanda Rentals a vérifié la pièce d’identité de ce propriétaire.',
-  'Rwanda Rentals confirmed this property exists at the stated location.':
-    'Rwanda Rentals a confirmé que ce logement existe à l’emplacement indiqué.',
+  'Hano Homes checked this landlord\'s identity document.':
+    'Hano Homes a vérifié la pièce d’identité de ce propriétaire.',
+  'Hano Homes confirmed this property exists at the stated location.':
+    'Hano Homes a confirmé que ce logement existe à l’emplacement indiqué.',
   'The advertiser showed they are allowed to rent this property out.':
     'L’annonceur a montré qu’il est autorisé à louer ce logement.',
   'The rent, terms and photos were reviewed against the property.':
@@ -177,7 +177,7 @@ export const FR_MORE: Record<string, string> = {
   'Rent per month': 'Loyer par mois',
   Type: 'Type',
   Availability: 'Disponibilité',
-  'Checks by Rwanda Rentals': 'Vérifications par Rwanda Rentals',
+  'Checks by Hano Homes': 'Vérifications par Hano Homes',
 
   // Booking
   'No payment is taken in the app. Never pay before you have seen the place.':
@@ -227,8 +227,8 @@ export const FR_MORE: Record<string, string> = {
 
   // Verify identity
   'Why we ask': 'Pourquoi nous le demandons',
-  'Every listing on Rwanda Rentals comes from a landlord whose identity we have checked. It is what keeps fake listings and deposit scams out.':
-    'Chaque annonce sur Rwanda Rentals vient d’un propriétaire dont nous avons vérifié l’identité. C’est ce qui écarte les fausses annonces et les arnaques à la caution.',
+  'Every listing on Hano Homes comes from a landlord whose identity we have checked. It is what keeps fake listings and deposit scams out.':
+    'Chaque annonce sur Hano Homes vient d’un propriétaire dont nous avons vérifié l’identité. C’est ce qui écarte les fausses annonces et les arnaques à la caution.',
   'What to send': 'Ce qu’il faut envoyer',
   'A clear photo of your national ID or passport. Add the back as a second photo if it carries information. Make sure the text is readable.':
     'Une photo nette de votre carte d’identité nationale ou de votre passeport. Ajoutez le verso en seconde photo s’il comporte des informations. Vérifiez que le texte est lisible.',
@@ -238,8 +238,8 @@ export const FR_MORE: Record<string, string> = {
   'Choose photo': 'Choisir une photo',
   'Send for review': 'Envoyer pour vérification',
   'Sent for review': 'Envoyé pour vérification',
-  'Rwanda Rentals will check your ID. Your listings go live once it is approved.':
-    'Rwanda Rentals va vérifier votre identité. Vos annonces seront mises en ligne une fois celle-ci approuvée.',
+  'Hano Homes will check your ID. Your listings go live once it is approved.':
+    'Hano Homes va vérifier votre identité. Vos annonces seront mises en ligne une fois celle-ci approuvée.',
   'Could not send': 'Envoi impossible',
   'Waiting for review': 'En attente de vérification',
   'Changes requested': 'Modifications demandées',
@@ -263,8 +263,8 @@ export const FR_MORE: Record<string, string> = {
   'Turn them on to hear about replies when the app is closed.':
     'Activez-les pour être prévenu des réponses quand l’application est fermée.',
   'Push notifications are blocked': 'Les notifications push sont bloquées',
-  'You turned them off for Rwanda Rentals in your phone settings.':
-    'Vous les avez désactivées pour Rwanda Rentals dans les réglages de votre téléphone.',
+  'You turned them off for Hano Homes in your phone settings.':
+    'Vous les avez désactivées pour Hano Homes dans les réglages de votre téléphone.',
   'Push is not available here': 'Le push n’est pas disponible ici',
   'Loading notifications…': 'Chargement des notifications…',
   'Nothing yet': 'Rien pour le moment',
@@ -338,8 +338,8 @@ export const FR_MORE: Record<string, string> = {
     'Notre adresse d’assistance est en cours de mise en place. En attendant, utilisez « Signaler » sur une annonce, un compte ou une conversation pour joindre notre équipe.',
   'Write an email': 'Écrire un e-mail',
   'What the checks mean': 'Ce que signifient les vérifications',
-  'Each badge names one thing a person at Rwanda Rentals checked.':
-    'Chaque badge désigne une chose qu’une personne de Rwanda Rentals a vérifiée.',
+  'Each badge names one thing a person at Hano Homes checked.':
+    'Chaque badge désigne une chose qu’une personne de Hano Homes a vérifiée.',
   'We looked at a photo of the landlord\'s identity document and it matched the account.':
     'Nous avons examiné une photo de la pièce d’identité du propriétaire et elle correspondait au compte.',
   'It does not mean they own the property, or that they are honest.':
@@ -361,8 +361,8 @@ export const FR_MORE: Record<string, string> = {
   'The one rule': 'La seule règle',
   'Do not send money for a place you have not visited: no deposit, no "holding fee", no "viewing fee".':
     'N’envoyez pas d’argent pour un logement que vous n’avez pas visité : ni caution, ni « frais de réservation », ni « frais de visite ».',
-  'Rwanda Rentals does not take payments in the app yet. Anyone who says a payment is "through Rwanda Rentals" is lying.':
-    'Rwanda Rentals n’encaisse pas encore de paiements dans l’application. Quiconque prétend qu’un paiement passe « par Rwanda Rentals » ment.',
+  'Hano Homes does not take payments in the app yet. Anyone who says a payment is "through Hano Homes" is lying.':
+    'Hano Homes n’encaisse pas encore de paiements dans l’application. Quiconque prétend qu’un paiement passe « par Hano Homes » ment.',
   'Common MoMo scams': 'Arnaques MoMo courantes',
   '"Many people want it, send a deposit now to hold it." A real landlord can wait for a viewing.':
     '« Beaucoup de gens le veulent, envoyez une caution maintenant pour le réserver. » Un vrai propriétaire peut attendre une visite.',
@@ -418,8 +418,8 @@ export const FR_MORE: Record<string, string> = {
   'If the report is about a conversation, the reviewer can read that conversation while the report is open. Every such look is recorded.':
     'Si le signalement concerne une conversation, l’examinateur peut la lire tant que le signalement est ouvert. Chaque consultation est enregistrée.',
   'If your listing or account was suspended': 'Si votre annonce ou votre compte a été suspendu',
-  'The reason is shown on your profile. A suspended listing is hidden from everyone else; a suspended account cannot post or send messages, but you can still sign in.':
-    'La raison est indiquée sur votre profil. Une annonce suspendue est masquée pour tous les autres ; un compte suspendu ne peut ni publier ni envoyer de messages, mais vous pouvez toujours vous connecter.',
+  'The reason is shown on the listing itself, or on your profile for an account. A suspended listing is hidden from everyone else; a suspended account cannot post or send messages, but you can still sign in.':
+    'La raison est indiquée sur l’annonce elle-même, ou sur votre profil pour un compte. Une annonce suspendue est masquée pour tous les autres ; un compte suspendu ne peut ni publier ni envoyer de messages, mais vous pouvez toujours vous connecter.',
   'If you think the decision was wrong, contact support with your account name and what you want us to look at again.':
     'Si vous pensez que la décision est erronée, contactez l’assistance en indiquant le nom de votre compte et ce que vous souhaitez que nous réexaminions.',
   'Your information': 'Vos informations',
@@ -453,16 +453,16 @@ export const FR_MORE: Record<string, string> = {
   'Search and "Ask about this place" send the text you type to Google\'s Gemini service to produce an answer. Your photos are not sent.':
     'La recherche et « Poser une question sur ce logement » envoient le texte que vous saisissez au service Gemini de Google pour produire une réponse. Vos photos ne sont pas envoyées.',
   'Deleting your information': 'Supprimer vos informations',
-  'You can delete any listing, with its photos, from your profile.':
-    'Vous pouvez supprimer n’importe quelle annonce, avec ses photos, depuis votre profil.',
+  'You can delete any listing, with its photos, from its page in your listings.':
+    'Vous pouvez supprimer une annonce, avec ses photos, depuis sa page dans vos annonces.',
   'To delete your account and everything attached to it, open Edit profile and choose Delete account.':
     'Pour supprimer votre compte et tout ce qui y est rattaché, ouvrez « Modifier le profil » et choisissez « Supprimer le compte ».',
   'Identity document photos are deleted 30 days after the check is decided, or 90 days after we ask for a new photo if none arrives. The result of the check is kept.':
     'Les photos des pièces d’identité sont supprimées 30 jours après la décision, ou 90 jours après notre demande d’une nouvelle photo si aucune n’arrive. Le résultat de la vérification est conservé.',
 
   // Staff console
-  'The review queue is for Rwanda Rentals verification staff.':
-    'La file de vérification est réservée au personnel de vérification de Rwanda Rentals.',
+  'The review queue is for Hano Homes verification staff.':
+    'La file de vérification est réservée au personnel de vérification de Hano Homes.',
   'Loading the queue…': 'Chargement de la file…',
   All: 'Tout',
   Landlords: 'Propriétaires',
@@ -508,7 +508,7 @@ export const FR_MORE: Record<string, string> = {
     'Vous verrez ce que les deux personnes ont écrit, y compris les coordonnées qui leur étaient masquées. Votre consultation est enregistrée avec votre nom et ce signalement.',
   'Your view of this conversation was logged.': 'Votre consultation de cette conversation a été enregistrée.',
   'No messages.': 'Aucun message.',
-  'This page is for Rwanda Rentals staff.': 'Cette page est réservée au personnel de Rwanda Rentals.',
+  'This page is for Hano Homes staff.': 'Cette page est réservée au personnel de Hano Homes.',
   'Show the conversation': 'Afficher la conversation',
   Queues: 'Files d’attente',
   'Look up': 'Rechercher',
@@ -539,8 +539,8 @@ export const FR_MORE: Record<string, string> = {
   'Open the listing page': 'Ouvrir la page de l’annonce',
   'Activity on this listing': 'Activité sur cette annonce',
   'The landlord will read it.': 'Le propriétaire la lira.',
-  'Reports are handled by Rwanda Rentals staff.':
-    'Les signalements sont traités par le personnel de Rwanda Rentals.',
+  'Reports are handled by Hano Homes staff.':
+    'Les signalements sont traités par le personnel de Hano Homes.',
   'Loading reports…': 'Chargement des signalements…',
   Resolved: 'Résolu',
   Dismissed: 'Classé sans suite',
@@ -642,7 +642,7 @@ export const FR_MORE: Record<string, string> = {
   ' · Availability confirmed {ago}': ' · Disponibilité confirmée {ago}',
   'Posted {ago}': 'Publiée {ago}',
   'This listing is: {status}.': 'Statut de cette annonce : {status}.',
-  'Suspended by Rwanda Rentals: {note}': 'Suspendue par Rwanda Rentals : {note}',
+  'Suspended by Hano Homes: {note}': 'Suspendue par Hano Homes : {note}',
   'Confirmed available {ago}': 'Disponibilité confirmée {ago}',
   '"{title}" and its photos will be removed permanently.':
     '« {title} » et ses photos seront supprimées définitivement.',
@@ -667,8 +667,8 @@ export const FR_MORE: Record<string, string> = {
   'You seem to be outside Rwanda, so the map shows Kigali.':
     'Vous semblez être hors du Rwanda, la carte affiche donc Kigali.',
   'Location is off for this app': 'La localisation est désactivée pour cette application',
-  'Allow location for Rwanda Rentals in your phone settings to see places near you.':
-    'Autorisez la localisation pour Rwanda Rentals dans les réglages du téléphone pour voir les logements près de vous.',
+  'Allow location for Hano Homes in your phone settings to see places near you.':
+    'Autorisez la localisation pour Hano Homes dans les réglages du téléphone pour voir les logements près de vous.',
   'Not now': 'Pas maintenant',
   'Open settings': 'Ouvrir les réglages',
   'Could not find you': 'Position introuvable',
@@ -682,4 +682,214 @@ export const FR_MORE: Record<string, string> = {
   'Off the feed': 'Hors ligne',
   'French covers the app. The text of notifications and a few details are still in English.':
     'Le français couvre l’application. Le texte des notifications et quelques détails restent en anglais.',
+
+  // The hosting side (2026-12-02)
+  'Welcome to Hano':
+    'Bienvenue sur Hano',
+  'You can switch between renting and hosting at any time.':
+    'Vous pouvez passer de la location à la gestion à tout moment.',
+  'How many places do you rent out?':
+    'Combien de logements louez-vous ?',
+  'Nobody is moving in yet':
+    'Personne n’emménage pour l’instant',
+  'Requests you accept and confirmed bookings wait here until move-in.':
+    'Les demandes acceptées et les réservations confirmées attendent ici jusqu’à l’emménagement.',
+  'No current renters':
+    'Aucun locataire actuel',
+  'Renters appear here once you mark them as moved in.':
+    'Les locataires apparaissent ici une fois leur emménagement indiqué.',
+  'Nothing here yet':
+    'Rien pour l’instant',
+  'Finished and declined bookings are kept here.':
+    'Les réservations terminées et refusées sont gardées ici.',
+  'Your ID':
+    'Identité',
+  'Places':
+    'Logements',
+  'Waiting for you':
+    'En attente de votre réponse',
+  'How renters see you':
+    'Votre profil public',
+  'New requests, reviews and reminders appear here. Pull down to check again.':
+    'Les nouvelles demandes, vérifications et rappels apparaissent ici. Tirez vers le bas pour actualiser.',
+  'Coming up':
+    'À venir',
+  'How to appeal':
+    'Comment faire appel',
+  'Checking what is waiting…':
+    'Vérification de ce qui vous attend…',
+  'Accept this request?':
+    'Accepter cette demande ?',
+  'Your listing leaves the feed while the renter confirms. Once they confirm, they see the exact address and you can exchange contact details.':
+    'Votre annonce quitte les résultats pendant que le locataire confirme. Une fois confirmé, il voit l’adresse exacte et vous pouvez échanger vos coordonnées.',
+  'Groups this listing with others at the same place. Renters never see it.':
+    'Regroupe cette annonce avec les autres au même endroit. Les locataires ne le voient jamais.',
+  'New building':
+    'Nouvel immeuble',
+  'Kimironko apartments':
+    'Appartements Kimironko',
+  'Add to new building':
+    'Ajouter au nouvel immeuble',
+  'Not in a building':
+    'Dans aucun immeuble',
+  'This arranges your listings to match. You can change it later, and nothing is lost.':
+    'Vos annonces sont organisées en conséquence. Vous pourrez changer plus tard, rien n’est perdu.',
+  'Start hosting':
+    'Commencer à louer mes biens',
+  'Add more':
+    'Compléter',
+  'See it as a renter':
+    'Voir comme un locataire',
+  'Add your first place. It takes a few minutes.':
+    'Ajoutez votre premier logement. Cela prend quelques minutes.',
+  'New listing':
+    'Nouvelle annonce',
+  'One place':
+    'Un seul logement',
+  'A house, an apartment or a room.':
+    'Une maison, un appartement ou une chambre.',
+  'Several places':
+    'Plusieurs logements',
+  'Units in one building, or homes in different areas. You can group them.':
+    'Des logements dans un immeuble, ou dans différents quartiers. Vous pouvez les regrouper.',
+  'A request was accepted and is waiting to be confirmed.':
+    'Une demande a été acceptée et attend d’être confirmée.',
+  'Building':
+    'Immeuble',
+  'Complete':
+    'Complète',
+  'Confirm it, or it pauses by itself.':
+    'Confirmez-le, sinon l’annonce se met en pause.',
+  'Finish {place}':
+    'Terminer {place}',
+  'Has {name} moved in?':
+    '{name} a emménagé ?',
+  'Is {place} still available?':
+    '{place} est toujours disponible ?',
+  'It is a draft, so nobody else can see it.':
+    'C’est un brouillon, personne d’autre ne le voit.',
+  'Look for a place to live':
+    'Chercher un logement',
+  'Menu':
+    'Menu',
+  'Today':
+    'Aujourd’hui',
+  'Requests':
+    'Demandes',
+  'Upcoming':
+    'À venir',
+  'Current':
+    'En cours',
+  'Past':
+    'Passées',
+  'Next: {section}':
+    'Ensuite : {section}',
+  'Not checked yet':
+    'Pas encore vérifiée',
+  'Not in a building. Only you see this.':
+    'Dans aucun immeuble. Vous seul voyez ceci.',
+  'Not written yet':
+    'Pas encore rédigée',
+  'Nothing needs you today':
+    'Rien à faire aujourd’hui',
+  'One thing needs you':
+    'Une chose vous attend',
+  '{n} things need you':
+    '{n} choses vous attendent',
+  'Only you can see it.':
+    'Vous seul pouvez la voir.',
+  'Other places':
+    'Autres logements',
+  'The reviewer asked for changes.':
+    'La vérification demande des modifications.',
+  'Waiting for our team to review it.':
+    'En attente de vérification par notre équipe.',
+  'You can only edit your own listings.':
+    'Vous ne pouvez modifier que vos propres annonces.',
+  'Your listings can go live once a person has checked it.':
+    'Vos annonces pourront être publiées une fois qu’une personne l’aura vérifiée.',
+  'Your listings, bookings and messages':
+    'Vos annonces, réservations et messages',
+  'Your renter':
+    'Votre locataire',
+  'your renter':
+    'votre locataire',
+  'A renter':
+    'Un locataire',
+  '{live} of {total} live':
+    '{live} sur {total} en ligne',
+  '{name} moves in, {place}':
+    '{name} emménage, {place}',
+  '{name} wants to book':
+    '{name} souhaite réserver',
+  '{name}’s stay ends, {place}':
+    'Fin du séjour de {name}, {place}',
+  '{n} amenities':
+    '{n} équipements',
+  '{n} bedrooms':
+    '{n} chambres',
+  '{n} day':
+    '{n} jour',
+  '{n} days':
+    '{n} jours',
+  '{n} h left':
+    '{n} h restantes',
+  '{n} months minimum':
+    '{n} mois minimum',
+  '{n} new':
+    '{n} nouvelles',
+  '{n} of 8':
+    '{n} sur 8',
+  '{n} of {total} ready':
+    '{n} sur {total} prêts',
+  '{n} thing is waiting':
+    '{n} chose vous attend',
+  '{n} things are waiting':
+    '{n} choses vous attendent',
+  '{place} needs a change':
+    '{place} : une modification est demandée',
+  '{place}, from {date}, {n} months':
+    '{place}, dès le {date}, {n} mois',
+  '{price} deposit':
+    'caution de {price}',
+  'Review':
+    'Vérification',
+  'See request':
+    'Voir la demande',
+  'See booking':
+    'Voir la réservation',
+  'Yes, moved in':
+    'Oui, emménagé',
+  'Fix it':
+    'Corriger',
+  'Title and rooms':
+    'Titre et pièces',
+  'Terms and amenities':
+    'Conditions et équipements',
+  'Monthly rent':
+    'Loyer mensuel',
+  'saves':
+    'favoris',
+  'chats':
+    'discussions',
+  'requests':
+    'demandes',
+  'Switch to renting':
+    'Passer à la location',
+  'Listing options':
+    'Options de l’annonce',
+  'When someone asks about one of your listings, the conversation appears here.':
+    'Quand quelqu’un vous écrit au sujet d’une annonce, la conversation apparaît ici.',
+  'Yes, it is still available.':
+    'Oui, c’est toujours disponible.',
+  'What day would you like to visit?':
+    'Quel jour souhaitez-vous visiter ?',
+  'Sorry, it has been taken.':
+    'Désolé, il est déjà pris.',
+  'When they move in, mark it as rented in your listings.':
+    'À leur emménagement, marquez-le comme loué dans vos annonces.',
+  'Your listing goes live once Hano Homes has checked your ID and the property. Verify your ID from the hosting menu.':
+    'Votre annonce sera publiée une fois que Hano Homes aura vérifié votre identité et le logement. Faites vérifier votre identité depuis le menu de gestion.',
+  'Your listing goes live once Hano Homes has checked it. You can follow it in your listings.':
+    'Votre annonce sera publiée une fois vérifiée par Hano Homes. Suivez-la dans vos annonces.',
 };

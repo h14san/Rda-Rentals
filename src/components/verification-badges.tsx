@@ -70,7 +70,7 @@ export function BadgeList({
     return (
       <View style={styles.list}>
         <Text style={styles.none}>
-          This listing has not been checked by Rwanda Rentals yet.
+          This listing has not been checked by Hano Homes yet.
         </Text>
         <ExplainerLink />
       </View>

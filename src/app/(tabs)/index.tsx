@@ -19,6 +19,7 @@ import { FeedMap } from '@/components/feed-map';
 import { ListingCard } from '@/components/listing-card';
 import { EmptyState, ErrorState, ListingCardSkeleton } from '@/components/states';
 import { useAuth } from '@/features/auth/context';
+import { useSide } from '@/features/host/side';
 import { useSaveSearch } from '@/features/listings/extras';
 import { useFavoriteControl } from '@/features/listings/favorites';
 import { useFilters } from '@/features/listings/filters-context';
@@ -48,13 +49,12 @@ const LAYOUTS: { key: Layout; icon: keyof typeof Ionicons.glyphMap; label: strin
 ];
 
 /**
- * This is the tab group's first route, so it is where the app opens. A host
- * opens on their listings instead: that is the screen they came for, and
- * Explore is not on their tab bar. Someone who wants both chooses "Both".
+ * This is the tab group's first route, so it is where the app opens. On the
+ * hosting side it hands over to Today, which is that side's first screen.
  */
 export default function ExploreTab() {
-  const { mode } = useAuth();
-  if (mode === 'host') return <Redirect href="/listings" />;
+  const { hosting } = useSide();
+  if (hosting) return <Redirect href="/today" />;
   return <FeedScreen />;
 }
 

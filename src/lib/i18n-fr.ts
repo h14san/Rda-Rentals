@@ -118,7 +118,7 @@ export const FR: Record<string, string> = {
 
   // Listing page
   'Ask about this place': 'Poser une question sur ce logement',
-  'What Rwanda Rentals checked': 'Ce que Rwanda Rentals a vérifié',
+  'What Hano Homes checked': 'Ce que Hano Homes a vérifié',
   'Rental terms': 'Conditions de location',
   'About this place': 'À propos de ce logement',
   'Listed by': 'Proposé par',
@@ -187,8 +187,8 @@ export const FR: Record<string, string> = {
   'Look for a place and rent one out.': 'Chercher un logement et en proposer un.',
   'I am here to': 'Je suis ici pour',
   'You sign in with': 'Vous vous connectez avec',
-  'Private. Nobody else on Rwanda Rentals sees it.':
-    'Privé. Personne d’autre sur Rwanda Rentals ne le voit.',
+  'Private. Nobody else on Hano Homes sees it.':
+    'Privé. Personne d’autre sur Hano Homes ne le voit.',
   'Rent out a place': 'Mettre un logement en location',
   'Email address': 'Adresse e-mail',
   'Phone number': 'Numéro de téléphone',

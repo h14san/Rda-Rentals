@@ -2272,6 +2272,82 @@ begin
     raise exception 'FAIL: a removed review is still public.';
   end if;
 
+  -- Buildings: private to their owner, and both ends must be theirs.
+  set local role authenticated;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', user_a, 'role', 'authenticated')::text, true);
+  insert into public.buildings (owner_id, name) values (user_a, 'rls building')
+  returning id into a_case;
+  insert into public.listing_buildings (listing_id, building_id)
+  values (a_draft_listing, a_case);
+
+  begin
+    insert into public.listing_buildings (listing_id, building_id)
+    values (b_listing, a_case);
+    raise exception 'FAIL: a landlord filed another landlord''s listing in their building.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  select count(*) into visible from public.my_listing_saves() s
+  join public.listings l on l.id = s.listing_id where l.owner_id <> user_a;
+  if visible <> 0 then
+    raise exception 'FAIL: save counts returned for another landlord''s listing.';
+  end if;
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', user_b, 'role', 'authenticated')::text, true);
+  select (select count(*) from public.buildings where id = a_case)
+       + (select count(*) from public.listing_buildings where building_id = a_case)
+    into visible;
+  if visible <> 0 then
+    raise exception 'FAIL: another landlord can read a building grouping.';
+  end if;
+
+  begin
+    insert into public.buildings (owner_id, name) values (user_a, 'forged');
+    raise exception 'FAIL: a building was created for another landlord.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  begin
+    insert into public.listing_buildings (listing_id, building_id)
+    values (b_listing, a_case);
+    raise exception 'FAIL: a listing was filed in another landlord''s building.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  update public.buildings set name = 'hijacked' where id = a_case;
+  get diagnostics affected = row_count;
+  if affected <> 0 then
+    raise exception 'FAIL: another landlord renamed a building.';
+  end if;
+
+  -- Staff have no path to the grouping either.
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', user_c, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select count(*) into visible from public.listing_buildings;
+  if visible <> 0 then
+    raise exception 'FAIL: staff can read building groupings.';
+  end if;
+
+  set local role anon;
+  perform set_config('request.jwt.claims', null, true);
+  begin
+    select count(*) into visible from public.listing_buildings;
+    raise exception 'FAIL: anonymous users can query building groupings.';
+  exception
+    when insufficient_privilege then null;
+  end;
+  begin
+    perform public.my_listing_saves();
+    raise exception 'FAIL: anonymous users can call my_listing_saves.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
   -- 8. Anonymous users see published listings only.
   set local role anon;
   perform set_config('request.jwt.claims', null, true);

@@ -29,6 +29,8 @@ import {
   type ListingTerms,
   type PickedImage,
 } from '@/features/listings/create';
+import type { Section } from '@/features/host/tasks';
+import { haptic } from '@/lib/haptics';
 import { BookingModeFields } from '@/components/booking-mode-fields';
 import { useListingDetail, useUpdateListing } from '@/features/listings/queries';
 import { ListingTermsFields, validateTerms } from '@/features/listings/terms-fields';
@@ -43,13 +45,22 @@ import { imageUrl, supabase } from '@/lib/supabase';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
 import { translate } from '@/lib/i18n';
 
+const SECTION_TITLES: Record<Section, string> = {
+  photos: 'Photos',
+  basics: 'Title and rooms',
+  price: 'Monthly rent',
+  terms: 'Terms and amenities',
+  description: 'Description',
+  location: 'Location',
+  booking: 'How people book',
+};
+
 /**
  * Edit an existing listing.
  *
- * A flat form rather than the four-step wizard used for posting: the wizard
- * exists to break a long first-time task into digestible pieces, but editing is
- * usually a single correction — a wrong price, a typo — and making someone page
- * through four screens to fix one field is worse than showing them everything.
+ * Opened for one section from the listing's workspace (`?section=price`), so a
+ * correction is one field and Save. Without a section it shows everything.
+ * Either way it is one form and one save path, so the rules cannot drift.
  *
  * Photo changes are staged, not applied on the spot: nothing is uploaded or
  * deleted until Save, so backing out of the screen leaves the listing exactly
@@ -65,7 +76,8 @@ export default function EditListingScreen() {
 
 function SignedInEditListing({ userId }: { userId: string }) {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, section } = useLocalSearchParams<{ id: string; section?: Section }>();
+  const show = (s: Section) => !section || section === s;
 
   const { data: listing, isPending, isError, error, refetch } = useListingDetail(id);
   const updateListing = useUpdateListing(userId);
@@ -242,6 +254,7 @@ function SignedInEditListing({ userId }: { userId: string }) {
           request_to_book_enabled: requestToBook,
         },
       });
+      haptic('success');
       router.back();
     } catch (e) {
       setPhotoProgress(null);
@@ -270,12 +283,14 @@ function SignedInEditListing({ userId }: { userId: string }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Stack.Screen options={{ title: 'Edit listing' }} />
+      <Stack.Screen options={{ title: translate(section ? SECTION_TITLES[section] : 'Edit listing') }} />
 
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        {show('photos') && (
+          <View style={styles.part}>
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>Photos</Text>
           <Text style={styles.help}>
@@ -379,7 +394,11 @@ function SignedInEditListing({ userId }: { userId: string }) {
             </View>
           )}
         </View>
+          </View>
+        )}
 
+        {show('basics') && (
+          <View style={styles.part}>
         <TextField
           label="Title"
           value={title}
@@ -387,7 +406,11 @@ function SignedInEditListing({ userId }: { userId: string }) {
           error={errors.title}
           maxLength={120}
         />
+          </View>
+        )}
 
+        {show('price') && (
+          <View style={styles.part}>
         <TextField
           label="Monthly rent (RWF)"
           value={price}
@@ -400,7 +423,11 @@ function SignedInEditListing({ userId }: { userId: string }) {
           }
           keyboardType="number-pad"
         />
+          </View>
+        )}
 
+        {show('basics') && (
+          <View style={styles.part}>
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>Property type</Text>
           <View style={styles.chipWrap}>
@@ -439,9 +466,17 @@ function SignedInEditListing({ userId }: { userId: string }) {
             />
           </View>
         </View>
+          </View>
+        )}
 
+        {show('terms') && (
+          <View style={styles.part}>
         <ListingTermsFields terms={terms} onChange={setTerms} errors={errors} />
+          </View>
+        )}
 
+        {show('booking') && (
+          <View style={styles.part}>
         <BookingModeFields
           instantBook={instantBook}
           requestToBook={requestToBook}
@@ -450,7 +485,11 @@ function SignedInEditListing({ userId }: { userId: string }) {
             setRequestToBook(next.requestToBook);
           }}
         />
+          </View>
+        )}
 
+        {show('location') && (
+          <View style={styles.part}>
         <View style={styles.field}>
           <Text style={styles.fieldLabel}>District</Text>
           {reviewWarning && (
@@ -497,7 +536,11 @@ function SignedInEditListing({ userId }: { userId: string }) {
           onChangeText={setAddress}
           hint="Private. Tenants see the sector and an approximate area only."
         />
+          </View>
+        )}
 
+        {show('description') && (
+          <View style={styles.part}>
         <TextField
           label="Description"
           value={description}
@@ -506,6 +549,12 @@ function SignedInEditListing({ userId }: { userId: string }) {
           numberOfLines={5}
           style={styles.textArea}
         />
+          </View>
+        )}
+
+        {!!section && Object.keys(errors).length > 0 && (
+          <Text style={styles.error}>{Object.values(errors)[0]}</Text>
+        )}
 
         {!!photoProgress && <Text style={styles.note}>{photoProgress}</Text>}
       </ScrollView>
@@ -519,7 +568,7 @@ function SignedInEditListing({ userId }: { userId: string }) {
           disabled={updateListing.isPending}
         />
         <Button
-          label="Save changes"
+          label="Save"
           style={styles.flexTwo}
           loading={updateListing.isPending}
           onPress={() => void onSave()}
@@ -532,6 +581,7 @@ function SignedInEditListing({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
   content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
+  part: { gap: spacing.md },
   field: { gap: spacing.sm },
   fieldLabel: {
     fontSize: fontSize.sm,

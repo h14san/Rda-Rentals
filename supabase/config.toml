@@ -247,16 +247,16 @@ port = 587
 user = "b8f7cd001@smtp-brevo.com"
 pass = "env(BREVO_SMTP_KEY)"
 admin_email = "kraoul2006@gmail.com"
-sender_name = "Rwanda Rentals"
+sender_name = "Hano Homes"
 
 # Token-based templates so the app receives a typed code, not a magic link.
 # A link to Site URL is useless on a phone; see supabase/templates/*.html.
 [auth.email.template.magic_link]
-subject = "Your Rwanda Rentals sign-in code"
+subject = "Your Hano Homes sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Your Rwanda Rentals sign-up code"
+subject = "Your Hano Homes sign-up code"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template

@@ -418,3 +418,16 @@ The `send-sms` function is deployed and does nothing until these are done.
    the Supabase dashboard say whether Pindo refused it and why.
 
 The SMS code is 6 digits; the app already expects that for the phone channel.
+
+---
+
+## Hano redesign (approved by the owner 2026-12-01)
+
+1. Rename, type, buttons, motion: DONE 2026-12-02.
+2. Hosting side, setup question, workspace, buildings: DONE 2026-12-02.
+3. Guided posting: one question per screen, saved drafts. Next.
+4. Renter screens: Explore (search that shrinks), listing page, saved, booking.
+5. Staff screens.
+
+Waiting on the owner: the package id, a phone test of 1 and 2, and
+`supabase config push` (the sign-in email templates say Hano Homes only after it).

@@ -22,7 +22,7 @@ describe('routeForNotification', () => {
     ['account_restored', {}, '/profile'],
     ['price_dropped', { listing_id: 'l1' }, '/listing/l1'],
     // The public page may refuse a suspended listing; its owner finds it on the profile.
-    ['listing_suspended', { listing_id: 'l1' }, '/profile'],
+    ['listing_suspended', { listing_id: 'l1' }, '/manage/l1'],
   ])('%s opens %s', (kind, payload, route) => {
     expect(routeForNotification(kind, payload)).toBe(route);
   });

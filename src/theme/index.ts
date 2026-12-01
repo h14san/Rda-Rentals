@@ -1,5 +1,5 @@
 /**
- * Design tokens for Rwanda Rentals.
+ * Design tokens for Hano Homes.
  *
  * Palette and direction come from the Developer Framework doc: minimalist,
  * spacious, image-first, rounded corners, soft shadows, "clear pricing
@@ -16,36 +16,30 @@ export const colors = {
    * skeletons. A hair cooler and lighter than before, so a filled control sits
    * on the page instead of looking like a grey box on it.
    */
-  lightGray: '#F4F5F7',
+  lightGray: '#F0F0F0',
   /** Body copy and icons. */
-  charcoal: '#2A2F38',
+  charcoal: '#2B2B2B',
   /** Headings, price emphasis, and the single solid button colour. */
-  softBlack: '#0E1116',
-  /** Accent. Spent deliberately — see the note below. */
-  gold: '#E9B44C',
+  softBlack: '#000000',
+  /** Was the accent; a mid grey while the app is black and white. */
+  gold: '#BDBDBD',
 
   /** Derived, not in the source doc but needed for real UI. */
   /** Hairlines only. Shapes are separated by fill and space, not by boxes. */
-  border: '#E9EAEE',
-  muted: '#6F7682',
+  border: '#E6E6E6',
+  muted: '#5C5C5C',
   danger: '#D92D20',
   /** Behind danger text: a destructive button or a failed state. */
   dangerTint: '#FEECEB',
-  success: '#059669',
+  success: '#000000',
   /** Behind green verification text: a badge is a soft green fill, never an outline. */
-  successTint: '#E7F5EF',
+  successTint: '#F0F0F0',
 } as const;
 
 /**
- * Where the accent is allowed to appear.
- *
- * Warm gold is the only colour in the palette with any warmth, so it reads as
- * "important" wherever it lands. It earns its place in exactly two roles: the
- * featured badge (paid placement, Phase 2) and the price rule on a listing.
- * Tying it to price is deliberate — opaque pricing is the market problem the
- * brief opens with, so the one warm mark in the app points at the number the
- * tenant came to find. Everything else stays greyscale; an accent used
- * everywhere is just another neutral.
+ * Black and white for now (owner, 2026-12-01). `gold`, `success` and
+ * `successTint` keep their names and hold greys, so colour returns by editing
+ * this block. Red stays for errors and destructive actions only.
  */
 
 export const spacing = {
@@ -75,22 +69,22 @@ export const radius = {
  * Font families.
  *
  * React Native does not synthesise weights for custom fonts — asking for
- * fontWeight '700' on Inter silently renders the regular face. Every weight is
+ * fontWeight '700' on it silently renders the regular face. Every weight is
  * therefore its own family, and `fontWeight` must not be used alongside these.
  */
 export const fontFamily = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  regular: 'SchibstedGrotesk_400Regular',
+  medium: 'SchibstedGrotesk_500Medium',
+  semibold: 'SchibstedGrotesk_600SemiBold',
+  bold: 'SchibstedGrotesk_700Bold',
 } as const;
 
 /** Font assets to preload. Keys must match the fontFamily values above. */
 export const fontAssets = {
-  Inter_400Regular: require('@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf'),
-  Inter_500Medium: require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'),
-  Inter_600SemiBold: require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'),
-  Inter_700Bold: require('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf'),
+  SchibstedGrotesk_400Regular: require('@expo-google-fonts/schibsted-grotesk/400Regular/SchibstedGrotesk_400Regular.ttf'),
+  SchibstedGrotesk_500Medium: require('@expo-google-fonts/schibsted-grotesk/500Medium/SchibstedGrotesk_500Medium.ttf'),
+  SchibstedGrotesk_600SemiBold: require('@expo-google-fonts/schibsted-grotesk/600SemiBold/SchibstedGrotesk_600SemiBold.ttf'),
+  SchibstedGrotesk_700Bold: require('@expo-google-fonts/schibsted-grotesk/700Bold/SchibstedGrotesk_700Bold.ttf'),
 };
 
 export const fontSize = {
@@ -105,24 +99,32 @@ export const fontSize = {
 /**
  * Composable text styles.
  *
- * Inter's default tracking is loose at display sizes, which is what makes an
- * untuned Inter screen read as a wireframe. Large text is tightened; small text
+ * The face's default tracking is loose at display sizes, which is what makes an
+ * untuned screen read as a wireframe. Large text is tightened; small text
  * is opened slightly so 12px meta stays legible on a cheap panel in daylight.
  */
 export const type = {
+  /** The one line that fills the top of Today. */
+  hero: {
+    fontFamily: fontFamily.bold,
+    fontSize: 44,
+    lineHeight: 47,
+    letterSpacing: -1.8,
+    color: colors.softBlack,
+  },
   /** Screen titles. */
   h1: {
     fontFamily: fontFamily.bold,
-    fontSize: fontSize.xl,
-    lineHeight: 32,
-    letterSpacing: -0.7,
+    fontSize: 30,
+    lineHeight: 35,
+    letterSpacing: -0.9,
     color: colors.softBlack,
   },
   /** Section headings. */
   h2: {
     fontFamily: fontFamily.semibold,
-    fontSize: 19,
-    lineHeight: 25,
+    fontSize: 20,
+    lineHeight: 26,
     letterSpacing: -0.35,
     color: colors.softBlack,
   },
@@ -169,9 +171,9 @@ export const type = {
   /** Secondary information under a title. */
   meta: {
     fontFamily: fontFamily.regular,
-    fontSize: fontSize.sm,
-    lineHeight: 20,
-    letterSpacing: 0.1,
+    fontSize: 15,
+    lineHeight: 21,
+    letterSpacing: 0,
     color: colors.muted,
   },
   caption: {
@@ -188,7 +190,7 @@ export const shadow = Platform.select({
   // Wide and faint: a card lifts off the page without a visible edge. A tight
   // dark shadow is the single thing that most dates a screen.
   ios: {
-    shadowColor: '#0E1116',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.07,
     shadowRadius: 18,

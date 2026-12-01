@@ -25,7 +25,7 @@ const PUSH_COPY: Record<PushState, { title: string; detail: string }> = {
   },
   denied: {
     title: 'Push notifications are blocked',
-    detail: 'You turned them off for Rwanda Rentals in your phone settings.',
+    detail: 'You turned them off for Hano Homes in your phone settings.',
   },
   unavailable: {
     title: 'Push is not available here',

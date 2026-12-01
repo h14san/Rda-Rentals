@@ -29,7 +29,7 @@ export default function ReviewQueueScreen() {
     return (
       <EmptyState
         title="Staff only"
-        message="The review queue is for Rwanda Rentals verification staff."
+        message="The review queue is for Hano Homes verification staff."
       />
     );
   }

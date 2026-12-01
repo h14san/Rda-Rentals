@@ -4,10 +4,12 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LoadingState } from '@/components/states';
 import { AuthProvider, useAuth } from '@/features/auth/context';
+import { SideProvider, useSide } from '@/features/host/side';
 import { FiltersProvider } from '@/features/listings/filters-context';
 import { setActiveLanguage, useLanguage, useT } from '@/lib/i18n';
 import { colors, fontAssets, type } from '@/theme';
@@ -34,8 +36,9 @@ const queryClient = new QueryClient({
  */
 function AuthGate() {
   const { session, profile, mode, initializing } = useAuth();
+  const { sideReady } = useSide();
   // Held behind the splash screen: rendering in the fallback face and then
-  // swapping to Inter reflows every screen, which looks like a bug.
+  // swapping reflows every screen, which looks like a bug.
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   // Typed as a tuple by typedRoutes; widen it to index freely.
   const segments = useSegments() as string[];
@@ -52,7 +55,7 @@ function AuthGate() {
   // so hold rather than bounce them through the wrong screen.
   const profileLoading = !!session && !profile;
   // A font failure must not brick the app — fall through to the system face.
-  const ready = !initializing && !profileLoading && (fontsLoaded || !!fontError);
+  const ready = !initializing && !profileLoading && sideReady && (fontsLoaded || !!fontError);
 
   useEffect(() => {
     if (!ready) return;
@@ -92,6 +95,9 @@ function AuthGate() {
         headerTitleAlign: 'center',
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
+        // SDK 58 turns this on by itself on iOS 26, which slides content
+        // under the bar on every screen that does not inset for it.
+        headerTransparent: false,
         contentStyle: { backgroundColor: colors.white },
       }}
     >
@@ -117,6 +123,14 @@ function AuthGate() {
       />
       <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
       <Stack.Screen name="edit-profile" options={{ title: t('Edit profile') }} />
+      <Stack.Screen name="host-setup" options={{ title: '' }} />
+      <Stack.Screen name="post" options={{ title: t('New listing') }} />
+      <Stack.Screen name="manage/[id]" options={{ title: '' }} />
+      <Stack.Screen
+        name="building/[listingId]"
+        options={{ presentation: 'modal', title: t('Building') }}
+      />
+      <Stack.Screen name="listing/edit/[id]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="my-listings" options={{ title: t('Your listings') }} />
       <Stack.Screen name="bookings" options={{ title: t('Bookings') }} />
       <Stack.Screen name="saved-searches" options={{ title: t('Saved searches') }} />
@@ -144,15 +158,19 @@ function AuthGate() {
 
 export default function RootLayout() {
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <FiltersProvider>
             <StatusBar style="dark" />
-            <AuthGate />
+            <SideProvider>
+              <AuthGate />
+            </SideProvider>
           </FiltersProvider>
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

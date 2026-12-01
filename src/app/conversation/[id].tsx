@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -19,7 +20,7 @@ import { imageUrl } from '@/lib/supabase';
 import { ActionSheet } from '@/components/action-sheet';
 import { BookingCard } from '@/components/booking-card';
 import { ErrorState, LoadingState } from '@/components/states';
-import { Button } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
 import { useBookingForPair } from '@/features/bookings/queries';
 import { isActiveBooking } from '@/features/bookings/types';
@@ -44,6 +45,7 @@ import {
 import { useClearMessageNotification } from '@/features/notifications/queries';
 import { registerForPush } from '@/lib/push';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
+import { haptic } from '@/lib/haptics';
 import { translate } from '@/lib/i18n';
 
 export default function ConversationScreen() {
@@ -113,6 +115,7 @@ function Conversation({ id, userId }: { id: string; userId: string }) {
     send.mutate(body, {
       onSuccess: () => {
         setDraft('');
+        haptic('select');
         // The moment someone has just asked a question is the moment "do you
         // want to hear the answer?" explains itself. Asked once by the OS;
         // after that this only refreshes the token.
@@ -254,6 +257,23 @@ function Conversation({ id, userId }: { id: string; userId: string }) {
           />
         </View>
       ) : (
+        <>
+        {/* Fills the box rather than sending, so a landlord always sees what
+            they are about to say. Gone once they have started typing. */}
+        {c.landlord_id === userId && !draft && (
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.quick}
+            >
+              {QUICK_REPLIES.map((q) => (
+                <Chip key={q} label={q} onPress={() => setDraft(translate(q))} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
         <View style={[styles.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
           <TextInput
             value={draft}
@@ -276,6 +296,7 @@ function Conversation({ id, userId }: { id: string; userId: string }) {
             <Ionicons name="arrow-up" size={20} color={colors.white} />
           </Pressable>
         </View>
+        </>
       )}
 
       <ActionSheet
@@ -351,7 +372,14 @@ function clock(iso: string): string {
   }).format(new Date(iso));
 }
 
+const QUICK_REPLIES = [
+  'Yes, it is still available.',
+  'What day would you like to visit?',
+  'Sorry, it has been taken.',
+];
+
 const styles = StyleSheet.create({
+  quick: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   container: { flex: 1, backgroundColor: colors.white },
   listingCard: {
     flexDirection: 'row',

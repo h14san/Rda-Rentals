@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 /**
  * What someone is here to do: find a place, rent one out, or both.
  *
- * It only arranges the app (which tabs show, what the profile offers). It is
+ * It only arranges the app (which side it opens on, what setup asks). It is
  * not a permission: anyone can post a listing or book one whatever they chose,
  * and the database neither knows nor checks this. That is deliberate. "Renter"
  * and "landlord" are not roles here; being a landlord is having listings.
@@ -45,13 +45,33 @@ export function accountModeOf(session: Session | null): AccountMode | null {
 }
 
 /**
+ * One place or several, asked at setup of anyone who hosts. It decides only
+ * whether the hosting side groups listings by building.
+ */
+export type HostPlaces = 'one' | 'many';
+
+export function hostPlacesOf(session: Session | null): HostPlaces | null {
+  const value = session?.user.user_metadata?.host_places;
+  return value === 'one' || value === 'many' ? value : null;
+}
+
+export async function setHostPlaces(places: HostPlaces): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ data: { host_places: places } });
+  if (error) throw error;
+}
+
+/**
  * Saves the choice. supabase-js then emits USER_UPDATED with the new session,
  * so the auth context, and with it the tab bar, follows without a refetch.
  */
-export async function setAccountMode(mode: AccountMode): Promise<void> {
-  const { error } = await supabase.auth.updateUser({ data: { account_mode: mode } });
+export async function setAccountMode(
+  mode: AccountMode,
+  places: HostPlaces | null = null,
+): Promise<void> {
+  const { error } = await supabase.auth.updateUser({
+    data: { account_mode: mode, ...(places ? { host_places: places } : {}) },
+  });
   if (error) throw error;
 }
 
 export const lists = (mode: AccountMode | null) => mode === 'host' || mode === 'both';
-export const rents = (mode: AccountMode | null) => mode !== 'host';

@@ -76,7 +76,7 @@ export async function registerForPush({ prompt }: { prompt: boolean }): Promise<
     // Android 13+ only shows the permission prompt once a channel exists.
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
-        name: 'Rwanda Rentals',
+        name: 'Hano Homes',
         // The enum is exported (build/index.js re-exports it), but SDK 58
         // compiles it to a form eslint-plugin-import cannot read.
         // eslint-disable-next-line import/namespace
@@ -147,9 +147,9 @@ export function routeForNotification(
 
   const listing = id('listing_id');
   if (listing) {
-    // A suspended or unpublished listing of your own is on your profile; the
+    // A suspended listing of your own opens in its workspace; the
     // public page may refuse to load it.
-    return kind === 'listing_suspended' ? '/profile' : `/listing/${listing}`;
+    return kind === 'listing_suspended' ? `/manage/${listing}` : `/listing/${listing}`;
   }
   return null;
 }

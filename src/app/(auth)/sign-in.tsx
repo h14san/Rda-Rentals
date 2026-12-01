@@ -74,7 +74,7 @@ export default function SignInScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <Text style={styles.brand}>Rwanda Rentals</Text>
+            <Text style={styles.brand}>Hano Homes</Text>
             <Text style={styles.tagline}>
               Rentals in Kigali from landlords we have checked, without the
               group-chat scroll.

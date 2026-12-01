@@ -5,7 +5,7 @@
  * pin the app's copies, so a screen never offers a move the server refuses or
  * labels a button with something the server will not do.
  */
-import { accountModeOf, lists, rents } from '@/features/auth/mode';
+import { accountModeOf, hostPlacesOf, lists } from '@/features/auth/mode';
 import {
   ACTIVE_BOOKING_STATUSES,
   isActiveBooking,
@@ -122,11 +122,23 @@ describe('account mode (arranges the app, never a permission)', () => {
     expect(accountModeOf(null)).toBeNull();
   });
 
-  it('decides which tabs show', () => {
-    expect([lists('guest'), rents('guest')]).toEqual([false, true]);
-    expect([lists('host'), rents('host')]).toEqual([true, false]);
-    expect([lists('both'), rents('both')]).toEqual([true, true]);
-    // Before choosing, the app behaves as a renter's.
-    expect([lists(null), rents(null)]).toEqual([false, true]);
+  it('asks hosts, and only hosts, how many places they have', () => {
+    expect([lists('guest'), lists('host'), lists('both'), lists(null)]).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('reads one place or several, and nothing else', () => {
+    const places = (host_places: unknown) =>
+      hostPlacesOf({ user: { user_metadata: { host_places } } } as unknown as Session);
+    expect([places('one'), places('many'), places('3'), places(undefined)]).toEqual([
+      'one',
+      'many',
+      null,
+      null,
+    ]);
   });
 });

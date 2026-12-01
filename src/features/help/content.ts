@@ -29,7 +29,7 @@ type Section = { heading: string; body: string[] };
 export const HELP: Record<HelpTopic, { title: string; summary: string; sections: Section[] }> = {
   badges: {
     title: 'What the checks mean',
-    summary: 'Each badge names one thing a person at Rwanda Rentals checked.',
+    summary: 'Each badge names one thing a person at Hano Homes checked.',
     sections: [
       {
         heading: 'ID checked',
@@ -68,7 +68,7 @@ export const HELP: Record<HelpTopic, { title: string; summary: string; sections:
         heading: 'The one rule',
         body: [
           'Do not send money for a place you have not visited: no deposit, no "holding fee", no "viewing fee".',
-          'Rwanda Rentals does not take payments in the app yet. Anyone who says a payment is "through Rwanda Rentals" is lying.',
+          'Hano Homes does not take payments in the app yet. Anyone who says a payment is "through Hano Homes" is lying.',
         ],
       },
       {
@@ -146,7 +146,7 @@ export const HELP: Record<HelpTopic, { title: string; summary: string; sections:
       {
         heading: 'If your listing or account was suspended',
         body: [
-          'The reason is shown on your profile. A suspended listing is hidden from everyone else; a suspended account cannot post or send messages, but you can still sign in.',
+          'The reason is shown on the listing itself, or on your profile for an account. A suspended listing is hidden from everyone else; a suspended account cannot post or send messages, but you can still sign in.',
           'If you think the decision was wrong, contact support with your account name and what you want us to look at again.',
         ],
       },
@@ -187,7 +187,7 @@ export const HELP: Record<HelpTopic, { title: string; summary: string; sections:
       {
         heading: 'Deleting your information',
         body: [
-          'You can delete any listing, with its photos, from your profile.',
+          'You can delete any listing, with its photos, from its page in your listings.',
           'To delete your account and everything attached to it, open Edit profile and choose Delete account.',
           'Identity document photos are deleted 30 days after the check is decided, or 90 days after we ask for a new photo if none arrives. The result of the check is kept.',
         ],

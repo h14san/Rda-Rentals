@@ -119,25 +119,6 @@ function SignedInPostListing({ userId }: { userId: string }) {
   const priceValue = Number.parseInt(price.replace(/[^\d]/g, ''), 10);
   const stepIndex = STEP_ORDER.indexOf(step);
 
-  function resetForm() {
-    setStep('photos');
-    setImages([]);
-    setTitle('');
-    setDescription('');
-    setPrice('');
-    setPropertyType(null);
-    setBedrooms(null);
-    setFurnished(false);
-    setTerms(EMPTY_TERMS);
-    setBooking({ instantBook: false, requestToBook: true });
-    setDistrict(null);
-    setSector(null);
-    setAddress('');
-    setPin(null);
-    setErrors({});
-    setProgress(null);
-  }
-
   async function onAddFromLibrary() {
     const picked = await pickImages(MAX_IMAGES - images.length);
     if (picked.length === 0) return;
@@ -227,14 +208,13 @@ function SignedInPostListing({ userId }: { userId: string }) {
       await queryClient.invalidateQueries({ queryKey: ['listings', 'feed'] });
       await queryClient.invalidateQueries({ queryKey: ['verification'] });
 
-      resetForm();
       Alert.alert(
         'Submitted for review',
         identityPending
-          ? 'Your listing goes live once Rwanda Rentals has checked your ID and the property. Verify your ID from your profile.'
-          : 'Your listing goes live once Rwanda Rentals has checked it. You can follow it on your profile.',
+          ? 'Your listing goes live once Hano Homes has checked your ID and the property. Verify your ID from the hosting menu.'
+          : 'Your listing goes live once Hano Homes has checked it. You can follow it in your listings.',
       );
-      router.push(`/listing/${draft.id}`);
+      router.replace(`/manage/${draft.id}`);
     } catch (e) {
       Alert.alert(
         'Could not submit',
@@ -507,7 +487,7 @@ function SignedInPostListing({ userId }: { userId: string }) {
             </View>
 
             <Text style={styles.reviewMeta}>
-              Rwanda Rentals checks every listing before it goes live, so
+              Hano Homes checks every listing before it goes live, so
               tenants know it is real.
             </Text>
             {identityPending && (

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Rwanda Rentals",
+    "name": "Hano Homes",
     "slug": "rwanda-rentals",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,8 +11,8 @@
       "bundleIdentifier": "rw.rwandarentals.app",
       "supportsTablet": false,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Rwanda Rentals needs access to your photos so you can add pictures to a rental listing.",
-        "NSCameraUsageDescription": "Rwanda Rentals needs camera access so you can photograph a rental you are listing."
+        "NSPhotoLibraryUsageDescription": "Hano Homes needs access to your photos so you can add pictures to a rental listing.",
+        "NSCameraUsageDescription": "Hano Homes needs camera access so you can photograph a rental you are listing."
       }
     },
     "android": {
@@ -44,7 +44,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Rwanda Rentals uses your location to show rentals near you on the map. It is not saved."
+          "locationWhenInUsePermission": "Hano Homes uses your location to show rentals near you on the map. It is not saved."
         }
       ]
     ],

@@ -68,7 +68,7 @@ export default function StaffUnlockScreen() {
 
       const enrolled = await supabase.auth.mfa.enroll({
         factorType: 'totp',
-        friendlyName: 'Rwanda Rentals staff',
+        friendlyName: 'Hano Homes staff',
       });
       if (!active) return;
       if (enrolled.error) {
@@ -119,7 +119,7 @@ export default function StaffUnlockScreen() {
         <>
           <Text style={styles.body}>
             Staff accounts can see identity documents and suspend people, so they
-            need a second step. Add Rwanda Rentals to an authenticator app (Google
+            need a second step. Add Hano Homes to an authenticator app (Google
             Authenticator, Authy, Microsoft Authenticator), then type the 6-digit
             code it shows.
           </Text>

@@ -18,6 +18,7 @@ import {
 } from '@/features/listings/extras';
 import { formatShortDate } from '@/features/listings/types';
 import { colors, fontFamily, radius, spacing, type } from '@/theme';
+import { haptic } from '@/lib/haptics';
 import { translate } from '@/lib/i18n';
 
 /**
@@ -69,7 +70,7 @@ export function BookingCard({
 
   const hint = !isActiveBooking(b.status)
     ? b.status === 'cancelled' && b.cancelled_by
-      ? `Cancelled by ${b.cancelled_by === 'staff' ? 'Rwanda Rentals' : `the ${b.cancelled_by}`}.`
+      ? `Cancelled by ${b.cancelled_by === 'staff' ? 'Hano Homes' : `the ${b.cancelled_by}`}.`
       : null
     : b.status === 'requested'
       ? isLandlord
@@ -81,7 +82,7 @@ export function BookingCard({
           : 'Waiting for the renter to confirm. Your listing is off the feed meanwhile.'
         : isRenter
           ? 'The exact address is on the listing page.'
-          : 'When they move in, mark the listing as rented on your profile.';
+          : 'When they move in, mark it as rented in your listings.';
 
   return (
     <View style={[styles.card, compact && styles.compact]}>
@@ -115,7 +116,9 @@ export function BookingCard({
         <Text style={styles.status}>
           {b.mode === 'instant' && b.status === 'confirmed'
             ? 'Booked instantly'
-            : BOOKING_STATUS_LABELS[b.status]}
+            : isLandlord && b.status === 'requested'
+              ? 'Waiting for you'
+              : BOOKING_STATUS_LABELS[b.status]}
         </Text>
       </View>
       <Text style={styles.meta}>{terms}</Text>
@@ -133,7 +136,11 @@ export function BookingCard({
                 'Accept this request?',
                 'Your listing leaves the feed while the renter confirms. Once they confirm, they see the exact address and you can exchange contact details.',
                 'Accept',
-                () => respond.mutate({ bookingId: b.id, accept: true }, { onError: failed }),
+                () =>
+                  respond.mutate(
+                    { bookingId: b.id, accept: true },
+                    { onError: failed, onSuccess: () => haptic('success') },
+                  ),
               )
             }
           />
@@ -165,7 +172,11 @@ export function BookingCard({
               'Confirm this booking?',
               'The place is reserved for you and you will see the exact address. No payment is taken in the app: never pay before you have seen the place.',
               'Confirm',
-              () => confirm.mutate(b.id, { onError: failed }),
+              () =>
+                confirm.mutate(b.id, {
+                  onError: failed,
+                  onSuccess: () => haptic('success'),
+                }),
             )
           }
         />

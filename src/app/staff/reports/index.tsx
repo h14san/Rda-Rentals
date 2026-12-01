@@ -42,7 +42,7 @@ export default function ReportsQueueScreen() {
   const queue = useReportsQueue(isStaff);
 
   if (!isStaff) {
-    return <EmptyState title="Staff only" message="Reports are handled by Rwanda Rentals staff." />;
+    return <EmptyState title="Staff only" message="Reports are handled by Hano Homes staff." />;
   }
   if (queue.isPending) return <LoadingState label="Loading reports…" />;
   if (queue.isError)

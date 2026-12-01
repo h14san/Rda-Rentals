@@ -95,7 +95,7 @@ export function ListingCard({
                 name="shield-checkmark"
                 size={14}
                 color={colors.success}
-                accessibilityLabel="Checked by Rwanda Rentals"
+                accessibilityLabel="Checked by Hano Homes"
               />
             )}
           </View>

@@ -347,6 +347,18 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      buildings: {
+        Row: { id: string; owner_id: string; name: string; created_at: string };
+        Insert: { owner_id: string; name: string };
+        Update: { owner_id?: string; name?: string };
+        Relationships: [];
+      };
+      listing_buildings: {
+        Row: { listing_id: string; building_id: string };
+        Insert: { listing_id: string; building_id: string };
+        Update: { listing_id?: string; building_id?: string };
+        Relationships: [];
+      };
       listing_status_history: {
         Row: {
           id: number;
@@ -522,6 +534,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      my_listing_saves: {
+        Args: Record<string, never>;
+        Returns: { listing_id: string; saves: number }[];
+      };
       request_identity_verification: { Args: Record<string, never>; Returns: string };
       resubmit_listing_case: { Args: { p_listing_id: string }; Returns: undefined };
       decide_verification: {

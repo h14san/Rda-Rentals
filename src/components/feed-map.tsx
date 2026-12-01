@@ -89,7 +89,7 @@ export function FeedMap({
       setLocating(false);
       Alert.alert(
         'Location is off for this app',
-        'Allow location for Rwanda Rentals in your phone settings to see places near you.',
+        'Allow location for Hano Homes in your phone settings to see places near you.',
         [
           { text: 'Not now', style: 'cancel' },
           { text: 'Open settings', onPress: () => void Linking.openSettings() },

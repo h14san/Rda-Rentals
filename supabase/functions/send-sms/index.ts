@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         to,
         // One SMS segment, and the code first so it shows in the notification.
-        text: `${otp} is your Rwanda Rentals code. Do not share it with anyone.`,
+        text: `${otp} is your Hano Homes code. Do not share it with anyone.`,
         sender,
       }),
     });

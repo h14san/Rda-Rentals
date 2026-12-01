@@ -2,16 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
-import { Segmented } from '@/components/ui';
+import { Chip, Segmented } from '@/components/ui';
 import { useAuth } from '@/features/auth/context';
+import { useSide } from '@/features/host/side';
 import {
   isUnread,
   myState,
   otherParty,
+  sideOf,
   useInbox,
   type ConversationSummary,
 } from '@/features/messaging/queries';
@@ -20,13 +22,18 @@ import { imageUrl } from '@/lib/supabase';
 import { colors, fontFamily, radius, spacing, type } from '@/theme';
 import { translate } from '@/lib/i18n';
 
-/** The inbox: one row per listing you are talking about, newest first. */
+/**
+ * The inbox: one row per listing you are talking about, newest first. Each
+ * side of the app shows its own conversations; a host can narrow to a listing.
+ */
 export default function MessagesScreen() {
   const { session } = useAuth();
   const router = useRouter();
   const userId = session?.user.id ?? null;
   const inbox = useInbox(userId);
+  const { hosting } = useSide();
   const [showArchived, setShowArchived] = useState(false);
+  const [place, setPlace] = useState<string | null>(null);
 
   // Tabs stay mounted for a render after sign-out. See ProfileScreen.
   if (!userId) return null;
@@ -34,8 +41,17 @@ export default function MessagesScreen() {
   if (inbox.isError)
     return <ErrorState error={inbox.error} onRetry={() => void inbox.refetch()} />;
 
-  const archivedCount = inbox.data.filter((c) => myState(c)?.archived).length;
-  const items = inbox.data.filter((c) => !!myState(c)?.archived === showArchived);
+  const mine = inbox.data.filter((c) => sideOf(c, userId) === (hosting ? 'hosting' : 'renting'));
+  const archivedCount = mine.filter((c) => myState(c)?.archived).length;
+  // Keyed by id, because two of a landlord's listings can share a title.
+  const places = new Map(
+    hosting ? mine.flatMap((c) => (c.listing_id ? [[c.listing_id, c.listing_title]] : [])) : [],
+  );
+  const chosen = place && places.has(place) ? place : null;
+  const items = mine.filter(
+    (c) =>
+      !!myState(c)?.archived === showArchived && (chosen === null || c.listing_id === chosen),
+  );
 
   return (
     <FlatList
@@ -46,8 +62,26 @@ export default function MessagesScreen() {
         <RefreshControl refreshing={inbox.isRefetching} onRefresh={() => void inbox.refetch()} />
       }
       ListHeaderComponent={
-        archivedCount > 0 || showArchived ? (
+        archivedCount > 0 || showArchived || places.size > 1 ? (
           <View style={styles.filters}>
+            {places.size > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chips}
+              >
+                <Chip label="All" selected={chosen === null} onPress={() => setPlace(null)} />
+                {[...places].map(([id, title]) => (
+                  <Chip
+                    key={id}
+                    label={title}
+                    selected={chosen === id}
+                    onPress={() => setPlace(id)}
+                  />
+                ))}
+              </ScrollView>
+            )}
+            {(archivedCount > 0 || showArchived) && (
             <Segmented
               value={showArchived ? 'archived' : 'inbox'}
               onChange={(k) => setShowArchived(k === 'archived')}
@@ -56,6 +90,7 @@ export default function MessagesScreen() {
                 { key: 'archived', label: 'Archived', count: archivedCount },
               ]}
             />
+            )}
           </View>
         ) : undefined
       }
@@ -70,9 +105,13 @@ export default function MessagesScreen() {
           <EmptyState
             icon="chatbubbles-outline"
             title="No messages yet"
-            message="Open a rental and tap Message landlord to ask about it. Your conversations appear here."
-            actionLabel="Browse rentals"
-            onAction={() => router.push('/')}
+            message={
+              hosting
+                ? 'When someone asks about one of your listings, the conversation appears here.'
+                : 'Open a rental and tap Message landlord to ask about it. Your conversations appear here.'
+            }
+            actionLabel={hosting ? undefined : 'Browse rentals'}
+            onAction={hosting ? undefined : () => router.push('/')}
           />
         )
       }
@@ -125,13 +164,12 @@ function Row({
       <View style={styles.text}>
         <View style={styles.topLine}>
           <Text style={[styles.name, unread && styles.unreadText]} numberOfLines={1}>
-            {other?.full_name ?? 'Rwanda Rentals user'}
+            {other?.full_name ?? 'Hano Homes user'}
           </Text>
           <Text style={styles.time}>{timeAgo(c.last_message_at)}</Text>
         </View>
         <Text style={styles.listing} numberOfLines={1}>
           {c.listing_title}
-          {c.renter_id === userId ? '' : ' · your listing'}
         </Text>
         <Text style={[styles.preview, unread && styles.unreadText]} numberOfLines={1}>
           {c.last_message_preview === null
@@ -147,7 +185,8 @@ function Row({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl, flexGrow: 1 },
-  filters: { paddingTop: spacing.sm, paddingBottom: spacing.xs },
+  filters: { paddingTop: spacing.sm, paddingBottom: spacing.xs, gap: spacing.sm },
+  chips: { gap: spacing.sm },
   // No box around a conversation: rows separated by a hairline, as in every
   // inbox people already know. The photo says which place it is about.
   row: {

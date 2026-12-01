@@ -70,7 +70,7 @@ export function MenuRow({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  sectionTitle: { ...type.caption, textTransform: 'uppercase', letterSpacing: 0.8, marginLeft: spacing.xs },
+  sectionTitle: { ...type.bodyStrong, marginLeft: spacing.xs },
   card: {
     borderRadius: radius.lg,
     backgroundColor: colors.white,

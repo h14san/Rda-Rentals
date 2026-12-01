@@ -198,7 +198,7 @@ export default function ListingDetailScreen() {
               </Text>
               {!!suspension && (
                 <Text style={styles.statusNote}>
-                  Rwanda Rentals suspended it: {suspension.note}
+                  Hano Homes suspended it: {suspension.note}
                 </Text>
               )}
             </View>
@@ -219,7 +219,7 @@ export default function ListingDetailScreen() {
           />
 
           <View style={styles.section}>
-            <SectionTitle>What Rwanda Rentals checked</SectionTitle>
+            <SectionTitle>What Hano Homes checked</SectionTitle>
             <BadgeList badges={listing.listing_badges} identityCheckedAt={identityCheckedAt} />
           </View>
 
@@ -282,7 +282,7 @@ export default function ListingDetailScreen() {
                 style={({ pressed }) => [styles.landlordRow, pressed && { opacity: 0.85 }]}
               >
                 <Text style={styles.termValue}>
-                  {listing.profiles.full_name ?? 'Rwanda Rentals user'}
+                  {listing.profiles.full_name ?? 'Hano Homes user'}
                 </Text>
                 <Ionicons name="chevron-forward" size={18} color={colors.muted} />
               </Pressable>

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -94,6 +94,10 @@ export default function VerifyScreen() {
     }
   }
 
+  // Restored or deep-linked here without the address the code was sent to:
+  // nothing could be verified, so start again.
+  if (!identifier) return <Redirect href="/sign-in" />;
+
   return (
     <SafeAreaView style={styles.safe}>
       {/* The number pad covers the Verify button on shorter handsets without
@@ -148,7 +152,11 @@ export default function VerifyScreen() {
                     : 'Resend code'}
               </Text>
             </Pressable>
-            <Pressable onPress={() => router.back()} accessibilityRole="button">
+            <Pressable
+              // Nothing to go back to when the app was opened straight onto this screen.
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
+              accessibilityRole="button"
+            >
               <Text style={styles.link}>
                 Change {AUTH_CHANNEL === 'phone' ? 'number' : 'email'}
               </Text>

@@ -1,6 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  cubicBezier,
+  useReducedMotion,
+  type AnimatedProps,
+} from 'react-native-reanimated';
 
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -17,6 +21,7 @@ export function PressScale({
 }: Omit<PressableProps, 'style' | 'children' | 'onPressIn' | 'onPressOut'> & {
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
+  entering?: AnimatedProps<PressableProps>['entering'];
 }) {
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
@@ -29,7 +34,9 @@ export function PressScale({
         style,
         {
           transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
-          transitionProperty: 'transform',
+          // Colour and opacity too, so a chip being chosen or a button
+          // enabling fades rather than snaps.
+          transitionProperty: ['transform', 'backgroundColor', 'opacity'],
           transitionDuration: 120,
           transitionTimingFunction: EASE_OUT,
         },

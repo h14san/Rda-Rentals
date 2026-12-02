@@ -1,12 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { colors, radius, spacing, type } from '@/theme';
+
+// Empty and error states rise in a little, so a screen that changes state
+// visibly changes rather than swapping text in place.
+const RISE = FadeInDown.duration(260).withInitialValues({
+  opacity: 0,
+  transform: [{ translateY: 12 }],
+});
 
 /**
  * Loading, empty, and error states.
@@ -56,14 +63,14 @@ export function EmptyState({
 }) {
   const t = useT();
   return (
-    <View style={styles.center}>
+    <Animated.View entering={RISE} style={styles.center}>
       <Mark icon={icon} />
       <Text style={styles.title}>{t(title)}</Text>
       <Text style={styles.muted}>{t(message)}</Text>
       {actionLabel && onAction && (
         <Button label={actionLabel} onPress={onAction} variant="secondary" style={styles.action} />
       )}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -79,14 +86,14 @@ export function ErrorState({
     error instanceof Error ? error.message : t('Something went wrong. Please try again.');
 
   return (
-    <View style={styles.center}>
+    <Animated.View entering={RISE} style={styles.center}>
       <Mark icon="cloud-offline-outline" tone="danger" />
       <Text style={styles.title}>{t('Could not load')}</Text>
       <Text style={styles.muted}>{message}</Text>
       {onRetry && (
         <Button label="Try again" onPress={onRetry} variant="secondary" style={styles.action} />
       )}
-    </View>
+    </Animated.View>
   );
 }
 

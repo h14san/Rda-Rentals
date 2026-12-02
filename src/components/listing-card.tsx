@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/text';
 
 import { HeartButton } from '@/components/heart-button';
 import { ImageStrip } from '@/components/image-strip';
+import { PressScale } from '@/components/press';
 import { CompactBadges } from '@/components/verification-badges';
 import { listingFacts, type ListingWithImages } from '@/features/listings/types';
 import { formatLocation, formatPrice, formatPriceCompact, timeAgo } from '@/lib/format';
@@ -39,14 +41,14 @@ export function ListingCard({
   const checked = (listing.listing_badges?.length ?? 0) > 0;
 
   return (
-    <Pressable
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={`${listing.title}, ${formatPrice(listing.price_rwf)} per month`}
       onPress={onPress}
-      style={({ pressed }) => [
-        compact ? styles.cardCompact : styles.card,
-        pressed && { opacity: 0.9 },
-      ]}
+      // Arriving results fade in rather than pop; the system reduce-motion
+      // setting turns this off by itself.
+      entering={FadeIn.duration(220)}
+      style={compact ? styles.cardCompact : styles.card}
     >
       <View>
         {!compact && listing.listing_images.length > 1 ? (
@@ -123,7 +125,7 @@ export function ListingCard({
           )}
         </View>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 

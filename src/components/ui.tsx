@@ -10,11 +10,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import Animated, { cubicBezier } from 'react-native-reanimated';
+
 import { PressScale } from '@/components/press';
 import { Text } from '@/components/text';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
+
+const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
+const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
 /* -------------------------------------------------------------------------- */
 /* Button                                                                     */
@@ -129,8 +134,31 @@ export function Segmented<K extends string>({
   onChange: (key: K) => void;
 }) {
   const t = useT();
+  const [width, setWidth] = useState(0);
+  const segWidth = width / options.length;
+  const index = Math.max(0, options.findIndex((o) => o.key === value));
   return (
-    <View style={styles.segTrack} accessibilityRole="tablist">
+    <View
+      style={styles.segTrack}
+      accessibilityRole="tablist"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width - 6)}
+    >
+      {/* One raised pill that slides to the choice, rather than one per segment. */}
+      {width > 0 && (
+        <Animated.View
+          style={[
+            styles.segOn,
+            styles.segPill,
+            {
+              width: segWidth,
+              transform: [{ translateX: index * segWidth }],
+              transitionProperty: 'transform',
+              transitionDuration: 220,
+              transitionTimingFunction: EASE_OUT,
+            },
+          ]}
+        />
+      )}
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -142,7 +170,9 @@ export function Segmented<K extends string>({
               if (!on) haptic('select');
               onChange(o.key);
             }}
-            style={[styles.seg, on && styles.segOn]}
+            // Until the track is measured there is no pill, so the segment
+            // raises itself for that first frame.
+            style={[styles.seg, on && width === 0 && styles.segOn]}
           >
             <Text style={[styles.segLabel, on && styles.segLabelOn]} numberOfLines={1}>
               {t(o.label)}
@@ -194,7 +224,7 @@ export function TextField({
         <Text style={styles.fieldLabel}>{t(label)}</Text>
         {accessory}
       </View>
-      <TextInput
+      <AnimatedTextInput
         placeholderTextColor={colors.muted}
         placeholder={placeholder ? t(placeholder) : undefined}
         onFocus={(e) => {
@@ -210,6 +240,10 @@ export function TextField({
           focused && styles.inputFocused,
           !!error && styles.inputError,
           style,
+          {
+            transitionProperty: ['borderColor', 'backgroundColor'],
+            transitionDuration: 150,
+          },
         ]}
         {...rest}
       />
@@ -280,6 +314,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 3,
     elevation: 1,
+  },
+  // No elevation: on Android it would lift the pill over the labels.
+  segPill: {
+    position: 'absolute',
+    top: 3,
+    bottom: 3,
+    left: 3,
+    borderRadius: radius.md - 3,
+    elevation: 0,
   },
   segLabel: { ...type.label, color: colors.muted },
   segLabelOn: { color: colors.softBlack },

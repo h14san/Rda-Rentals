@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
@@ -52,15 +52,17 @@ function OpenSheet({
   // 0 is open, 1 is gone; the drag is kept apart so it can be in pixels.
   const hidden = useSharedValue(1);
   const drag = useSharedValue(0);
-  const [closing, setClosing] = useState(false);
+  // Not state: a flick and a scrim tap in the same frame would both
+  // read a stale `false` and call onClose (and `after`) twice.
+  const closing = useSharedValue(false);
 
   useEffect(() => {
     hidden.set(withTiming(0, { duration: 300, easing: EASE_SHEET }));
   }, [hidden]);
 
   const close: CloseSheet = (after) => {
-    if (closing) return;
-    setClosing(true);
+    if (closing.get()) return;
+    closing.set(true);
     hidden.set(withTiming(1, { duration: 200, easing: EASE_SHEET }));
     // A timer rather than the animation's callback: an interrupted animation
     // must never leave an invisible sheet over the app.

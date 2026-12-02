@@ -50,3 +50,6 @@ example
 
 # Microsoft Office lock files (created while a doc is open)
 ~$*
+
+# graphify knowledge graph (local; converted/ holds text copies of private docs)
+graphify-out/

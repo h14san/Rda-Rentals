@@ -40,6 +40,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-image",
       "expo-notifications",
       [
         "expo-location",
@@ -51,6 +52,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8550092c-0a37-4e65-85fc-5f41e43104d6"
+      }
     }
   }
 }

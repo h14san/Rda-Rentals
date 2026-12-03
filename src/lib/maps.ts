@@ -1,4 +1,6 @@
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 import { Alert } from '@/lib/alert';
 
 /**
@@ -34,3 +36,14 @@ export async function openInMaps(
  * so a smaller circle would sometimes exclude the property it describes.
  */
 export const APPROX_RADIUS_M = 500;
+
+/**
+ * Whether a map can be drawn here. Every map forces PROVIDER_GOOGLE, and a
+ * Google map in a build made without GOOGLE_MAPS_API_KEY throws in native
+ * code and closes the app, so without the key the screens leave it out.
+ *
+ * This reads the config the dev server evaluated, not the native build: after
+ * adding the key, prebuild and rebuild, or this says yes to a build without it.
+ */
+export const MAPS_AVAILABLE =
+  Platform.OS !== 'web' && Constants.expoConfig?.extra?.mapsAvailable === true;

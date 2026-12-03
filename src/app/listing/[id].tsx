@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -37,7 +37,7 @@ import { useStartConversation } from '@/features/messaging/queries';
 import { useMyListingSuspensions } from '@/features/moderation/queries';
 import { AMENITY_LABELS, knownAmenities } from '@/lib/amenities';
 import { formatLocation, formatPrice, timeAgo } from '@/lib/format';
-import { APPROX_RADIUS_M, openInMaps } from '@/lib/maps';
+import { APPROX_RADIUS_M, MAPS_AVAILABLE, openInMaps } from '@/lib/maps';
 import { colors, fontFamily, fontSize, radius, spacing, type } from '@/theme';
 import { translate } from '@/lib/i18n';
 
@@ -340,7 +340,7 @@ export default function ListingDetailScreen() {
             </View>
           )}
 
-          {exactPin && Platform.OS !== 'web' && (
+          {exactPin && MAPS_AVAILABLE && (
             <View style={styles.section}>
               <SectionTitle>Location</SectionTitle>
               {/*
@@ -382,7 +382,7 @@ export default function ListingDetailScreen() {
             </View>
           )}
 
-          {!isOwner && !exactPin && approxCenter && Platform.OS !== 'web' && (
+          {!isOwner && !exactPin && approxCenter && MAPS_AVAILABLE && (
             <View style={styles.section}>
               <SectionTitle>Approximate area</SectionTitle>
               {/*

@@ -63,6 +63,7 @@ import { useMyRestriction } from '@/features/moderation/queries';
 import { useMyIdentity } from '@/features/verification/queries';
 import { Alert } from '@/lib/alert';
 import { AMENITY_LABELS, knownAmenities } from '@/lib/amenities';
+import { MAPS_AVAILABLE } from '@/lib/maps';
 import { formatLocation, formatPrice } from '@/lib/format';
 import { haptic } from '@/lib/haptics';
 import { translate, useT } from '@/lib/i18n';
@@ -650,7 +651,7 @@ function GuidedPost({ userId, initial }: { userId: string; initial: PostDraft })
       case 'pin':
         return (
           <View style={styles.group}>
-            {Platform.OS !== 'web' && (
+            {MAPS_AVAILABLE && (
               <MapView
                 provider={PROVIDER_GOOGLE}
                 style={styles.map}

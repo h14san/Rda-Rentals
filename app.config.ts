@@ -32,6 +32,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...config.ios,
       config: googleMapsApiKey ? { googleMapsApiKey } : undefined,
     },
+    // Read by MAPS_AVAILABLE in src/lib/maps.ts. A Google map with no key
+    // does not render blank on Android: it throws and takes the app down.
+    extra: { ...config.extra, mapsAvailable: Boolean(googleMapsApiKey) },
     android: {
       ...config.android,
       config: googleMapsApiKey ? { googleMaps: { apiKey: googleMapsApiKey } } : undefined,

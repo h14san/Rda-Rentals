@@ -1030,4 +1030,7 @@ export const FR_MORE: Record<string, string> = {
     'Continuer à chercher',
   'A listing you are still writing is kept on your phone only, until you send it or start over.':
     'Une annonce en cours de rédaction reste uniquement sur votre téléphone, jusqu’à ce que vous l’envoyiez ou recommenciez.',
+  'Map unavailable': 'Carte indisponible',
+  'This build of the app has no map. Use the list instead.':
+    "Cette version de l'application n'a pas de carte. Utilisez la liste.",
 };

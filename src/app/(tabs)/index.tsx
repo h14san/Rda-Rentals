@@ -40,6 +40,7 @@ import { isEmptyResult, useSmartSearch } from '@/features/listings/smart-search'
 import { activeFilterCount, filterSummary, type ListingWithImages } from '@/features/listings/types';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { MAPS_AVAILABLE } from '@/lib/maps';
 import { colors, fontFamily, radius, spacing, type } from '@/theme';
 
 const AnimatedFlashList = Animated.createAnimatedComponent(
@@ -361,6 +362,12 @@ function FeedScreen() {
           }
           actionLabel={filterCount > 0 ? 'Clear filters' : undefined}
           onAction={filterCount > 0 ? clearSearch : undefined}
+        />
+      ) : layout === 'map' && !MAPS_AVAILABLE ? (
+        <EmptyState
+          icon="map-outline"
+          title="Map unavailable"
+          message="This build of the app has no map. Use the list instead."
         />
       ) : layout === 'map' ? (
         <FeedMap

@@ -21,6 +21,7 @@ import { GoogleGenAI, Type } from 'npm:@google/genai@2.21.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { CORS, json, modelName, providerErrorResponse } from '../_shared/gemini.ts';
+import { aiQuotaRefusal } from '../_shared/quota.ts';
 
 const FEATURE = 'Ask';
 
@@ -168,6 +169,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'Ask is unavailable right now.' }, 502);
   }
   if (!listing) return json({ error: 'That listing is not available.' }, 404);
+
+  const refusal = await aiQuotaRefusal(req, 'Ask');
+  if (refusal) return refusal;
 
   const ai = new GoogleGenAI({ apiKey });
 

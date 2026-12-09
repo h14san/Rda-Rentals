@@ -196,6 +196,13 @@ overturn any of them:
   function both. `ask-listing` (one listing) and `smart-search` remain.
 - **2026-11-23 (owner), Featured is neither shown nor ordered on.** The
   `is_featured` column stays for when paid placement is a product.
+- **2026-12-04 (owner), the plan to launch is `docs/plan/`** (six documents,
+  written against an owner-supplied "before anyone builds" checklist).
+  Launch is as built, **without payments**. Backups are decided at launch
+  (recommended: Supabase Pro). The owner picks one accent colour from the
+  three in `docs/plan/4-design-brief.md`. Every stage ends with a phone test
+  the owner runs, and the next starts only after they tick it. Nothing new is
+  built until the six boxes in `docs/plan/README.md` are ticked.
 - **2026-12-01 (owner), a switchable hosting side replaces the mode tabs**, and
   the app is black and white for now. See "Hosting side" below. This overrides
   the 2026-11-22 and 2026-11-21 tab entries that follow.
@@ -590,6 +597,20 @@ routes are simply not enforced.
 `supabase/functions/_shared/filters.ts`. The function's copy is a schema enum,
 not sent by the app. Drift can only make the AI drop an amenity, because the
 app re-validates with its own enum, but keep them identical.
+
+**Listing photos are served by URL, never listed** (security review,
+2026-12-04). `listing-images` is a public bucket, so a photo needs no policy
+to be shown. The only select policy is the owner's own folder, which Storage
+needs to delete a file. A bucket-wide select policy would let anyone with the
+public key list every photo, drafts and suspended listings included, and the
+folder names would say who owns what. `rls-check` asserts both.
+
+**Each person gets 50 AI calls a day** (Kigali time), shared by smart search
+and "Ask about this place" (2026-12-04). `consume_ai_call()` counts them in
+`ai_usage` (RLS on, no policy) and `_shared/quota.ts` asks it, with the
+caller's token, before the model is called. Sign-up is open, so without it
+one account could spend the shared Gemini quota and stop the AI for everyone.
+The limit is a constant in the function.
 
 **Storage object names are unique, never index-based.** Ordering lives in the
 `position` column and the object name is opaque — never parsed. Index names

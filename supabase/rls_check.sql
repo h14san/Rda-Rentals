@@ -196,6 +196,10 @@ begin
   values (a_case, 'id_document', user_a || '/' || a_case || '/rls-check.jpg');
   insert into storage.objects (bucket_id, name, owner)
   values ('verification-evidence', user_a || '/' || a_case || '/rls-check.jpg', user_a);
+  -- A listing photo of A's. The bucket is public, so the photo itself is
+  -- served by URL; what must not work is listing the bucket.
+  insert into storage.objects (bucket_id, name, owner)
+  values ('listing-images', user_a || '/rls-check/photo.jpg', user_a);
 
   -- Become user B.
   set local role authenticated;
@@ -423,6 +427,26 @@ begin
   where bucket_id = 'verification-evidence' and name like user_a || '/%';
   if visible <> 0 then
     raise exception 'FAIL: user B can read user A''s identity documents.';
+  end if;
+
+  select count(*) into visible from storage.objects
+  where bucket_id = 'listing-images' and name like user_a || '/%';
+  if visible <> 0 then
+    raise exception 'FAIL: user B can list user A''s listing photos.';
+  end if;
+
+  -- The daily AI allowance: 50 calls, then refused. All rolled back.
+  for i in 1..50 loop
+    if not public.consume_ai_call() then
+      raise exception 'FAIL: AI call % of 50 was refused.', i;
+    end if;
+  end loop;
+  if public.consume_ai_call() then
+    raise exception 'FAIL: the 51st AI call of the day was allowed.';
+  end if;
+  select count(*) into visible from public.ai_usage;
+  if visible <> 0 then
+    raise exception 'FAIL: user B can read the AI usage table.';
   end if;
 
   select count(*) into visible from public.user_roles where user_id = user_c;
@@ -2492,6 +2516,20 @@ begin
   begin
     perform public.mark_evidence_purged(array[gen_random_uuid()]);
     raise exception 'FAIL: anonymous user can mark documents as deleted.';
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  -- Security review 2026-12-04: anonymous users cannot list photos or use AI.
+  set local role anon;
+  perform set_config('request.jwt.claims', null, true);
+  select count(*) into visible from storage.objects where bucket_id = 'listing-images';
+  if visible <> 0 then
+    raise exception 'FAIL: anonymous users can list the listing photos bucket.';
+  end if;
+  begin
+    perform public.consume_ai_call();
+    raise exception 'FAIL: anonymous user spent an AI call.';
   exception
     when insufficient_privilege then null;
   end;

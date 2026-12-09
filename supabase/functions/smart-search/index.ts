@@ -20,6 +20,7 @@ import {
   type FilterOutput,
 } from '../_shared/filters.ts';
 import { CORS, json, modelName, providerErrorResponse } from '../_shared/gemini.ts';
+import { aiQuotaRefusal } from '../_shared/quota.ts';
 
 const FEATURE = 'Smart search';
 
@@ -88,6 +89,9 @@ Deno.serve(async (req: Request) => {
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
   const districts = asStrings(body.districts);
   const sectors = asStrings(body.sectors);
+
+  const refusal = await aiQuotaRefusal(req, 'Smart search');
+  if (refusal) return refusal;
 
   const ai = new GoogleGenAI({ apiKey });
 

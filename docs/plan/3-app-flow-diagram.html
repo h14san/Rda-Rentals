@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hano Homes · App flow</title>
+<style>
+@page { size: A4 landscape; margin: 9mm 12mm; }
+body { font-family: 'Inter','Helvetica Neue',Arial,sans-serif; color:#2B2B2B; font-size:8.5pt; margin:0; }
+.page { page-break-after: always; }
+.page:last-child { page-break-after: auto; }
+.brand { font-size:7pt; letter-spacing:.2em; text-transform:uppercase; color:#5C5C5C; border-bottom:2px solid #000; padding-bottom:4px; margin-bottom:8px; display:flex; justify-content:space-between; }
+h1 { font-size:15pt; color:#000; margin:0 0 2px; }
+.sub { color:#5C5C5C; margin:0 0 6px; font-size:9.5pt; }
+h2 { font-size:7.5pt; letter-spacing:.16em; text-transform:uppercase; color:#000; margin:9px 0 4px; }
+h2.bad { color:#D92D20; }
+.row { display:flex; align-items:stretch; margin-bottom:4px; page-break-inside:avoid; }
+.label { align-self:center; width:92px; flex:none; font-weight:600; color:#000; font-size:8.5pt; padding-right:8px; }
+.box { flex:1 1 0; min-height:28px; border:1.5px solid #2B2B2B; border-radius:7px; padding:3px 6px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.25; background:#fff; }
+.box small { display:block; color:#5C5C5C; font-size:7pt; margin-top:1px; }
+.end { border-color:#1E7A46; background:#EAF6EF; }
+.err { border-color:#D92D20; background:#FEECEB; }
+.gap { flex:1 1 0; }
+.arrow { flex:none; align-self:center; width:22px; text-align:center; font-weight:700; color:#000; font-size:12pt; }
+.legend { display:flex; gap:18px; font-size:8pt; color:#5C5C5C; margin-top:10px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.sw { width:14px; height:10px; border-radius:3px; border:1.5px solid #2B2B2B; display:inline-block; }
+.note { margin-top:10px; padding:8px 12px; background:#F0F0F0; border-left:3px solid #000; border-radius:4px; font-size:8.5pt; }
+.todo { border-style:dashed; }
+</style></head><body>
+
+<!-- PAGE 1: getting in + renting -->
+<section class="page">
+<div class="brand"><span>Hano Homes · plan to launch · document 3</span><span>Draft · 4 December 2026</span></div>
+<h1>App flow · getting in and renting</h1>
+<p class="sub">Each row is one journey. Read left to right. Green is where a person finishes what they came to do.</p>
+
+<h2>Getting in · everyone</h2>
+<div class="row"><div class="label">First time</div>
+  <div class="box">Open the app</div><div class="arrow">›</div>
+  <div class="box">Sign in<small>email address</small></div><div class="arrow">›</div>
+  <div class="box">Enter the 8-digit code</div><div class="arrow">›</div>
+  <div class="box">Name, and rent / host / both</div><div class="arrow">›</div>
+  <div class="box">Hosts: one place or several</div><div class="arrow">›</div>
+  <div class="box end">Explore (renting)<small>or Today (hosting)</small></div></div>
+
+<h2>Renting side · Explore · Saved · Messages · Profile</h2>
+<div class="row"><div class="label">Find a place</div>
+  <div class="box">Explore</div><div class="arrow">›</div>
+  <div class="box">Search pill or Filters</div><div class="arrow">›</div>
+  <div class="box">Show results<small>grid, large cards or map</small></div><div class="arrow">›</div>
+  <div class="box">Tap a card</div><div class="arrow">›</div>
+  <div class="box end">Listing page<small>photos, price, facts, badges, 500 m circle</small></div></div>
+<div class="row"><div class="label">Ask</div>
+  <div class="box">Listing page</div><div class="arrow">›</div>
+  <div class="box">Ask about this place</div><div class="arrow">›</div>
+  <div class="box">Answer from the listing's own details</div><div class="arrow">›</div>
+  <div class="box end">Answered<small>or "Message the landlord"</small></div><div class="gap"></div><div class="arrow"></div></div>
+<div class="row"><div class="label">Book</div>
+  <div class="box">Request to book<small>or Book now</small></div><div class="arrow">›</div>
+  <div class="box">Move-in date, length, note</div><div class="arrow">›</div>
+  <div class="box">Landlord accepts<small>within 72 h</small></div><div class="arrow">›</div>
+  <div class="box">Renter confirms<small>within 72 h</small></div><div class="arrow">›</div>
+  <div class="box end">Exact address shown, numbers unmask<small>to this renter only</small></div><div class="gap"></div></div>
+<div class="row"><div class="label">Instant Book</div>
+  <div class="box">Book now</div><div class="arrow">›</div>
+  <div class="box">Profile and dates fit the listing</div><div class="arrow">›</div>
+  <div class="box end">Confirmed at once, address shown</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">After the stay</div>
+  <div class="box">Bookings</div><div class="arrow">›</div>
+  <div class="box">Rate your stay</div><div class="arrow">›</div>
+  <div class="box end">Review posted<small>landlord may reply once</small></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Save, compare</div>
+  <div class="box">Save on a listing</div><div class="arrow">›</div>
+  <div class="box">Saved</div><div class="arrow">›</div>
+  <div class="box">Select 2–4</div><div class="arrow">›</div>
+  <div class="box end">Compare side by side</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Profile</div>
+  <div class="box">Profile</div><div class="arrow">›</div>
+  <div class="box">Edit profile<small>name, language, delete</small></div><div class="box" style="margin-left:6px">Bookings</div><div class="box" style="margin-left:6px">Notifications</div><div class="box" style="margin-left:6px">My reports · Help</div><div class="arrow">›</div>
+  <div class="box end">Switch to hosting</div></div>
+
+<div class="legend"><span><i class="sw"></i>A step</span><span><i class="sw" style="border-color:#1E7A46;background:#EAF6EF"></i>Finished</span><span><i class="sw" style="border-color:#D92D20;background:#FEECEB"></i>Something went wrong</span><span><i class="sw" style="border-style:dashed;border-color:#D92D20;background:#FEECEB"></i>Dead end today, fix needed</span></div></section>
+<section class="page"><div class="brand"><span>Hano Homes · plan to launch · document 3</span><span>Draft · 4 December 2026</span></div><h1>App flow · when renting goes wrong</h1><p class="sub">Every red box ends somewhere a person can still finish what they came to do, except the dashed ones.</p><h2 class="bad">When something goes wrong</h2>
+<div class="row"><div class="label">Wrong code</div>
+  <div class="box err">Code refused</div><div class="arrow">›</div>
+  <div class="box">Error under the box</div><div class="arrow">›</div>
+  <div class="box end">Type again, or Resend after 60 s</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">No email</div>
+  <div class="box err">Code never arrives</div><div class="arrow">›</div>
+  <div class="box">Resend</div><div class="arrow">›</div>
+  <div class="box err todo">Test sender's hourly limit can block it<small>fixed by custom SMTP (doc 2)</small></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Offline</div>
+  <div class="box err">No connection</div><div class="arrow">›</div>
+  <div class="box">Offline mark on the list</div><div class="arrow">›</div>
+  <div class="box end">Try again</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Place taken</div>
+  <div class="box err">Booked by someone else first</div><div class="arrow">›</div>
+  <div class="box">"Could not book", with the reason</div><div class="arrow">›</div>
+  <div class="box end">Back to Explore, other places</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">No answer</div>
+  <div class="box err">Request not answered in 72 h</div><div class="arrow">›</div>
+  <div class="box">Expires, both told</div><div class="arrow">›</div>
+  <div class="box end">Listing back on Explore</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Number in chat</div>
+  <div class="box err">Phone number typed before booking</div><div class="arrow">›</div>
+  <div class="box">Shows as ••• with "Why?"</div><div class="arrow">›</div>
+  <div class="box end">Help page explains</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+
+<div class="legend"><span><i class="sw"></i>A step</span><span><i class="sw" style="border-color:#1E7A46;background:#EAF6EF"></i>Finished</span><span><i class="sw" style="border-color:#D92D20;background:#FEECEB"></i>Something went wrong</span><span><i class="sw" style="border-style:dashed;border-color:#D92D20;background:#FEECEB"></i>Dead end today, fix needed</span></div>
+</section>
+
+<!-- PAGE 2: hosting + staff -->
+<section class="page">
+<div class="brand"><span>Hano Homes · plan to launch · document 3</span><span>Draft · 4 December 2026</span></div>
+<h1>App flow · hosting and staff</h1>
+<p class="sub">Hosting side tabs: Today · Listings · Bookings · Messages · Menu. Dashed boxes are agreed but not built yet, or wait on the owner.</p>
+
+<h2>Hosting side</h2>
+<div class="row"><div class="label">Switch</div>
+  <div class="box">Profile</div><div class="arrow">›</div>
+  <div class="box">Switch to hosting</div><div class="arrow">›</div>
+  <div class="box">The door closes and opens</div><div class="arrow">›</div>
+  <div class="box end">Today<small>what is waiting, most urgent first</small></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Post</div>
+  <div class="box">Listings › Post</div><div class="arrow">›</div>
+  <div class="box">One question per screen<small>type, area, rooms, rent, terms</small></div><div class="arrow">›</div>
+  <div class="box">Photos, description, booking mode</div><div class="arrow">›</div>
+  <div class="box todo">Verify ID<small>first listing; moves here from Today, not built yet</small></div><div class="arrow">›</div>
+  <div class="box">Send</div><div class="arrow">›</div>
+  <div class="box end">In review</div></div>
+<div class="row"><div class="label">Go live</div>
+  <div class="box">In review</div><div class="arrow">›</div>
+  <div class="box">Staff check ID and listing</div><div class="arrow">›</div>
+  <div class="box">Approved, badges added</div><div class="arrow">›</div>
+  <div class="box end">Live on Explore</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Manage</div>
+  <div class="box">Listings › a listing</div><div class="arrow">›</div>
+  <div class="box">Workspace</div><div class="arrow">›</div>
+  <div class="box">Edit one section<small>or pause, mark rented, building</small></div><div class="arrow">›</div>
+  <div class="box end">Saved<small>location or photo change goes back to review</small></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Respond</div>
+  <div class="box">Today or Bookings</div><div class="arrow">›</div>
+  <div class="box">A request</div><div class="arrow">›</div>
+  <div class="box">Open the chat to ask questions<small>optional</small></div><div class="arrow">›</div>
+  <div class="box end">Accept or Decline</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Move-in</div>
+  <div class="box">Booking confirmed<small>listing reserved</small></div><div class="arrow">›</div>
+  <div class="box">Mark rented</div><div class="arrow">›</div>
+  <div class="box end">Stay completed, both can review</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+
+<div class="legend"><span><i class="sw"></i>A step</span><span><i class="sw" style="border-color:#1E7A46;background:#EAF6EF"></i>Finished</span><span><i class="sw" style="border-color:#D92D20;background:#FEECEB"></i>Something went wrong</span><span><i class="sw" style="border-style:dashed;border-color:#D92D20;background:#FEECEB"></i>Dead end today, fix needed</span></div></section>
+<section class="page"><div class="brand"><span>Hano Homes · plan to launch · document 3</span><span>Draft · 4 December 2026</span></div><h1>App flow · when hosting goes wrong</h1><p class="sub">Every red box ends somewhere a person can still finish what they came to do, except the dashed ones.</p><h2 class="bad">When something goes wrong</h2>
+<div class="row"><div class="label">App closed</div>
+  <div class="box err">Closed mid-post</div><div class="arrow">›</div>
+  <div class="box">Draft kept on the phone</div><div class="arrow">›</div>
+  <div class="box end">Reopens where you stopped</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Send fails</div>
+  <div class="box err">Connection drops while sending</div><div class="arrow">›</div>
+  <div class="box">"Try again"</div><div class="arrow">›</div>
+  <div class="box end">Only what didn't arrive is sent</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Photos gone</div>
+  <div class="box err">Phone cleared picked photos</div><div class="arrow">›</div>
+  <div class="box">Dropped from the draft, with a notice</div><div class="arrow">›</div>
+  <div class="box end">Pick them again, then send</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Refused</div>
+  <div class="box err">Refused or changes requested</div><div class="arrow">›</div>
+  <div class="box">Notification</div><div class="arrow">›</div>
+  <div class="box">Workspace shows staff's note</div><div class="arrow">›</div>
+  <div class="box">Edit</div><div class="arrow">›</div>
+  <div class="box end">Resubmit</div><div class="gap"></div></div>
+<div class="row"><div class="label">Gone quiet</div>
+  <div class="box err">Not confirmed for 23 days</div><div class="arrow">›</div>
+  <div class="box">Warning</div><div class="arrow">›</div>
+  <div class="box">Day 30: paused</div><div class="arrow">›</div>
+  <div class="box end">"Still available" republishes</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+<div class="row"><div class="label">Suspended</div>
+  <div class="box err">Listing suspended</div><div class="arrow">›</div>
+  <div class="box">Notification with staff's note</div><div class="arrow">›</div>
+  <div class="box">Help explains appeal</div><div class="arrow">›</div>
+  <div class="box err todo">Support email doesn't exist yet<small>dead end (doc 2, decision 3)</small></div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+
+<h2>Staff</h2>
+<div class="row"><div class="label">Console</div>
+  <div class="box">Profile › Staff console</div><div class="arrow">›</div>
+  <div class="box">Authenticator code</div><div class="arrow">›</div>
+  <div class="box end">Review queue · Reports · Users · Listings · Bookings · Audit · Roles (admin)</div><div class="gap"></div><div class="arrow"></div><div class="gap"></div></div>
+
+<div class="note"><strong>Waiting on the owner, not dead ends in the app:</strong> push notifications don't reach the phone until the FCM and EAS credentials exist (the in-app list works). Without a Maps key, the map view and the listing map are hidden.</div>
+<div class="legend"><span><i class="sw"></i>A step</span><span><i class="sw" style="border-color:#1E7A46;background:#EAF6EF"></i>Finished</span><span><i class="sw" style="border-color:#D92D20;background:#FEECEB"></i>Something went wrong</span><span><i class="sw" style="border-style:dashed"></i>Not built yet, or a dead end today</span></div>
+</section>
+</body></html>

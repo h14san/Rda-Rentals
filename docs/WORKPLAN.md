@@ -1,5 +1,10 @@
 # Work plan: rest of Phase 3, then Phase 4
 
+> **2026-12-04: the plan to launch is now `docs/plan/`** (six documents:
+> requirements, technical, app flow, design brief, who sees what, and the
+> staged implementation plan with owner phone sign-offs). Nothing new is
+> built until the owner has ticked all six in `docs/plan/README.md`.
+
 Written 2026-11-12 as a handoff. Read `CLAUDE.md` first: it is the decision log
 and lists the traps. This file says **what to build next, in what order, and
 what "done" means**. When a milestone ships, update the Roadmap section of
